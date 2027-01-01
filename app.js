@@ -2387,7 +2387,10 @@ document.addEventListener("submit", async event => {
       ? await runRemote(supabaseClient.auth.signUp({
         ...(authMethod === "phone" ? { phone } : { email }),
         password,
-        options: { data: { display_name: String(data.get("name")).trim() } }
+        options: {
+          data: { display_name: String(data.get("name")).trim() },
+          emailRedirectTo: window.location.origin
+        }
       }), "تعذر إنشاء الحساب:")
       : await runRemote(supabaseClient.auth.signInWithPassword(
         authMethod === "phone" ? { phone, password } : { email, password }
