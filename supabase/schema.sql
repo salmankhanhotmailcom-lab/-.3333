@@ -93,20 +93,6 @@ as $$
   select coalesce(public.current_app_role() = 'founder', false)
 $$;
 
-create or replace function public.current_driver_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select d.id
-  from public.drivers d
-  where d.user_id = (select auth.uid())
-    and d.active
-    and public.current_app_role() = 'driver'
-$$;
-
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -201,6 +187,37 @@ drop trigger if exists on_auth_user_profile_sync on auth.users;
 create trigger on_auth_user_profile_sync
   after insert or update of email, raw_user_meta_data, raw_app_meta_data on auth.users
   for each row execute function public.sync_auth_user_profile();
+
+insert into public.profiles (id, display_name, email, google_id, avatar_url)
+select
+  u.id,
+  coalesce(
+    nullif(u.raw_user_meta_data ->> 'full_name', ''),
+    nullif(u.raw_user_meta_data ->> 'name', ''),
+    nullif(u.raw_user_meta_data ->> 'display_name', ''),
+    ''
+  ),
+  nullif(u.email, ''),
+  case
+    when u.raw_app_meta_data ->> 'provider' = 'google'
+      or (coalesce(u.raw_app_meta_data -> 'providers', '[]'::jsonb) ? 'google')
+      then coalesce(
+        nullif(u.raw_user_meta_data ->> 'sub', ''),
+        nullif(u.raw_user_meta_data ->> 'provider_id', '')
+      )
+    else null
+  end,
+  case
+    when u.raw_app_meta_data ->> 'provider' = 'google'
+      or (coalesce(u.raw_app_meta_data -> 'providers', '[]'::jsonb) ? 'google')
+      then coalesce(
+        nullif(u.raw_user_meta_data ->> 'avatar_url', ''),
+        nullif(u.raw_user_meta_data ->> 'picture', '')
+      )
+    else null
+  end
+from auth.users u
+on conflict (id) do nothing;
 
 create or replace function public.complete_profile_birth_date(p_birth_date date)
 returns void
@@ -524,6 +541,20 @@ create table if not exists public.drivers (
 alter table public.drivers add column if not exists user_id uuid references public.profiles (id) on delete set null;
 create unique index if not exists drivers_user_id_uidx on public.drivers (user_id) where user_id is not null;
 
+create or replace function public.current_driver_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select d.id
+  from public.drivers d
+  where d.user_id = (select auth.uid())
+    and d.active
+    and public.current_app_role() = 'driver'
+$$;
+
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   customer_id uuid not null references public.profiles (id),
@@ -717,17 +748,6 @@ as $$
       and (
         public.is_order_customer(o.id)
         or public.is_founder()
-        or (
-          public.current_app_role() = 'customer'
-          and exists (
-            select 1
-            from public.order_items oi
-            join public.orders o on o.id = oi.order_id
-            where oi.store_id = stores.id
-              and o.customer_id = (select auth.uid())
-              and o.status in ('assigned', 'accepted', 'picked')
-          )
-        )
         or (
           public.current_app_role() = 'seller'
           and exists (
