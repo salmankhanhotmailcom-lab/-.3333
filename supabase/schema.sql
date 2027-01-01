@@ -7,6 +7,8 @@ create table if not exists public.profiles (
   google_id text,
   avatar_url text,
   birth_date date,
+  google_email_verified_at timestamptz,
+  google_email_verified_email text,
   role text not null default 'customer' check (role in ('customer', 'seller', 'founder', 'driver')),
   status text not null default 'active' check (status in ('active', 'suspended')),
   created_at timestamptz not null default now()
@@ -16,6 +18,8 @@ alter table public.profiles add column if not exists email text;
 alter table public.profiles add column if not exists google_id text;
 alter table public.profiles add column if not exists avatar_url text;
 alter table public.profiles add column if not exists birth_date date;
+alter table public.profiles add column if not exists google_email_verified_at timestamptz;
+alter table public.profiles add column if not exists google_email_verified_email text;
 
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check
@@ -34,6 +38,21 @@ create table if not exists public.auth_activity_log (
 create index if not exists auth_activity_log_created_idx
   on public.auth_activity_log (created_at desc);
 
+create table if not exists public.google_email_otp_challenges (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  email text not null,
+  code_hash text,
+  expires_at timestamptz not null,
+  attempt_count smallint not null default 0 check (attempt_count between 0 and 5),
+  sent_at timestamptz not null default now(),
+  window_started_at timestamptz not null default now(),
+  send_count smallint not null default 1 check (send_count between 1 and 5),
+  created_at timestamptz not null default now()
+);
+
+alter table public.google_email_otp_challenges enable row level security;
+revoke all on public.google_email_otp_challenges from anon, authenticated;
+
 create or replace function public.current_app_role()
 returns text
 language sql
@@ -41,11 +60,26 @@ stable
 security definer
 set search_path = ''
 as $$
-  select role
-  from public.profiles
-  where id = (select auth.uid())
-    and status = 'active'
-    and birth_date <= (current_date - interval '15 years')::date
+  select p.role
+  from public.profiles p
+  where p.id = (select auth.uid())
+    and p.status = 'active'
+    and p.birth_date <= (current_date - interval '15 years')::date
+    and (
+      not exists (
+        select 1
+        from auth.users u
+        where u.id = p.id
+          and (
+            u.raw_app_meta_data ->> 'provider' = 'google'
+            or (coalesce(u.raw_app_meta_data -> 'providers', '[]'::jsonb) ? 'google')
+          )
+      )
+      or (
+        p.google_email_verified_at is not null
+        and lower(p.google_email_verified_email) = lower(p.email)
+      )
+    )
 $$;
 
 create or replace function public.is_founder()
@@ -80,12 +114,14 @@ set search_path = ''
 as $$
 declare
   v_provider text := coalesce(new.raw_app_meta_data ->> 'provider', '');
+  v_is_google boolean := v_provider = 'google'
+    or (coalesce(new.raw_app_meta_data -> 'providers', '[]'::jsonb) ? 'google');
   v_birth_date date;
 begin
   if new.phone is not null and (new.phone !~ '^\+905[0-9]{9}$') then
     raise exception 'Only Turkish mobile phone numbers are allowed.';
   end if;
-  if v_provider <> 'google' then
+  if not v_is_google then
     v_birth_date := nullif(new.raw_user_meta_data ->> 'birth_date', '')::date;
     if v_birth_date is null then
       raise exception 'A birth date is required to create an account.';
@@ -116,6 +152,8 @@ set search_path = ''
 as $$
 declare
   v_provider text := coalesce(new.raw_app_meta_data ->> 'provider', '');
+  v_is_google boolean := v_provider = 'google'
+    or (coalesce(new.raw_app_meta_data -> 'providers', '[]'::jsonb) ? 'google');
   v_display_name text := coalesce(
     nullif(new.raw_user_meta_data ->> 'full_name', ''),
     nullif(new.raw_user_meta_data ->> 'name', ''),
@@ -124,7 +162,7 @@ declare
   v_google_id text;
   v_avatar_url text;
 begin
-  if v_provider = 'google' then
+  if v_is_google then
     v_google_id := coalesce(
       nullif(new.raw_user_meta_data ->> 'sub', ''),
       nullif(new.raw_user_meta_data ->> 'provider_id', '')
@@ -141,7 +179,19 @@ begin
   set display_name = coalesce(nullif(excluded.display_name, ''), public.profiles.display_name),
       email = coalesce(excluded.email, public.profiles.email),
       google_id = coalesce(excluded.google_id, public.profiles.google_id),
-      avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url);
+      avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url),
+      google_email_verified_at = case
+        when excluded.email is not null
+          and lower(excluded.email) is distinct from lower(public.profiles.email)
+          then null
+        else public.profiles.google_email_verified_at
+      end,
+      google_email_verified_email = case
+        when excluded.email is not null
+          and lower(excluded.email) is distinct from lower(public.profiles.email)
+          then null
+        else public.profiles.google_email_verified_email
+      end;
   return new;
 end;
 $$;
@@ -180,6 +230,163 @@ begin
     raise exception 'The account profile does not exist.';
   end if;
 end;
+$$;
+
+create or replace function public.issue_google_email_otp(
+  p_user_id uuid,
+  p_email text,
+  p_code_hash text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_sent_at timestamptz;
+  v_window_started_at timestamptz;
+  v_send_count smallint;
+begin
+  if p_user_id is null
+     or nullif(trim(p_email), '') is null
+     or length(p_email) > 320
+     or p_code_hash is null
+     or p_code_hash !~ '^[a-f0-9]{64}$' then
+    raise exception using errcode = 'P0001', message = 'invalid_otp_request';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
+
+  if not exists (
+    select 1 from public.profiles
+    where id = p_user_id
+      and status = 'active'
+      and birth_date <= (current_date - interval '15 years')::date
+      and google_id is not null
+      and lower(email) = lower(p_email)
+  ) then
+    raise exception using errcode = 'P0001', message = 'google_profile_not_eligible';
+  end if;
+  if exists (
+    select 1 from public.profiles
+    where id = p_user_id
+      and google_email_verified_at is not null
+      and lower(google_email_verified_email) = lower(p_email)
+  ) then
+    raise exception using errcode = 'P0001', message = 'google_email_already_verified';
+  end if;
+
+  select sent_at, window_started_at, send_count
+  into v_sent_at, v_window_started_at, v_send_count
+  from public.google_email_otp_challenges
+  where user_id = p_user_id
+  for update;
+
+  if found then
+    if v_sent_at > now() - interval '60 seconds' then
+      raise exception using errcode = 'P0001', message = 'otp_cooldown';
+    end if;
+    if v_window_started_at > now() - interval '1 hour' then
+      if v_send_count >= 5 then
+        raise exception using errcode = 'P0001', message = 'otp_hourly_limit';
+      end if;
+      v_send_count := v_send_count + 1;
+    else
+      v_window_started_at := now();
+      v_send_count := 1;
+    end if;
+
+    update public.google_email_otp_challenges
+    set email = lower(trim(p_email)),
+        code_hash = p_code_hash,
+        expires_at = now() + interval '10 minutes',
+        attempt_count = 0,
+        sent_at = now(),
+        window_started_at = v_window_started_at,
+        send_count = v_send_count
+    where user_id = p_user_id;
+  else
+    insert into public.google_email_otp_challenges
+      (user_id, email, code_hash, expires_at, attempt_count, sent_at, window_started_at, send_count)
+    values
+      (p_user_id, lower(trim(p_email)), p_code_hash, now() + interval '10 minutes', 0, now(), now(), 1);
+  end if;
+end;
+$$;
+
+create or replace function public.verify_google_email_otp(
+  p_user_id uuid,
+  p_email text,
+  p_code_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text;
+  v_code_hash text;
+  v_expires_at timestamptz;
+  v_attempt_count smallint;
+begin
+  if p_user_id is null or p_email is null or p_code_hash is null or p_code_hash !~ '^[a-f0-9]{64}$' then
+    return false;
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
+  select email, code_hash, expires_at, attempt_count
+  into v_email, v_code_hash, v_expires_at, v_attempt_count
+  from public.google_email_otp_challenges
+  where user_id = p_user_id
+  for update;
+
+  if not found
+     or v_code_hash is null
+     or v_expires_at <= now()
+     or v_attempt_count >= 5
+     or lower(v_email) <> lower(p_email) then
+    return false;
+  end if;
+
+  if v_code_hash <> p_code_hash then
+    update public.google_email_otp_challenges
+    set attempt_count = (v_attempt_count + 1)::smallint,
+        code_hash = case when v_attempt_count + 1 >= 5 then null else code_hash end
+    where user_id = p_user_id;
+    return false;
+  end if;
+
+  update public.profiles
+  set google_email_verified_at = now(),
+      google_email_verified_email = lower(p_email)
+  where id = p_user_id
+    and status = 'active'
+    and birth_date <= (current_date - interval '15 years')::date
+    and google_id is not null
+    and lower(email) = lower(p_email);
+  if not found then
+    return false;
+  end if;
+
+  update public.google_email_otp_challenges
+  set code_hash = null, expires_at = now()
+  where user_id = p_user_id;
+  return true;
+end;
+$$;
+
+drop function if exists public.invalidate_google_email_otp(uuid, text);
+
+create or replace function public.invalidate_google_email_otp(p_user_id uuid, p_email text, p_code_hash text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.google_email_otp_challenges
+  set code_hash = null, expires_at = now()
+  where user_id = p_user_id and email = lower(p_email) and code_hash = p_code_hash
 $$;
 
 create or replace function public.handle_auth_activity()
@@ -1435,9 +1642,15 @@ revoke all on function public.founder_order_addresses() from public, anon;
 revoke all on function public.sync_order_tracking_update() from public, anon, authenticated;
 revoke all on function public.sync_auth_user_profile() from public, anon, authenticated;
 revoke all on function public.complete_profile_birth_date(date) from public, anon;
+revoke all on function public.issue_google_email_otp(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.verify_google_email_otp(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.invalidate_google_email_otp(uuid, text, text) from public, anon, authenticated;
 
 grant execute on function public.current_app_role() to authenticated;
 grant execute on function public.complete_profile_birth_date(date) to authenticated;
+grant execute on function public.issue_google_email_otp(uuid, text, text) to service_role;
+grant execute on function public.verify_google_email_otp(uuid, text, text) to service_role;
+grant execute on function public.invalidate_google_email_otp(uuid, text, text) to service_role;
 grant execute on function public.is_founder() to authenticated;
 grant execute on function public.current_driver_id() to authenticated;
 grant execute on function public.owns_store(uuid) to authenticated;

@@ -1,0 +1,4 @@
+project_id = "aura-market"
+
+[functions.google-email-otp]
+verify_jwt = true

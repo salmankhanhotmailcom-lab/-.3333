@@ -434,7 +434,28 @@ const copy = {
   "أضف تاريخ ميلادك لإكمال التسجيل. يجب أن يكون عمرك 15 عاماً على الأقل.": ["Kaydı tamamlamak için doğum tarihinizi ekleyin. En az 15 yaşında olmalısınız.", "Add your date of birth to complete registration. You must be at least 15."],
   "حفظ تاريخ الميلاد والمتابعة": ["Doğum tarihini kaydet ve devam et", "Save date of birth and continue"],
   "تعذر حفظ تاريخ الميلاد. تحقق من إعداد قاعدة البيانات وحاول مجدداً.": ["Doğum tarihi kaydedilemedi. Veritabanı ayarlarını kontrol edip tekrar deneyin.", "Could not save your date of birth. Check the database setup and try again."],
-  "أدخل تاريخ ميلاد صالحاً.": ["Geçerli bir doğum tarihi girin.", "Enter a valid date of birth."]
+  "أدخل تاريخ ميلاد صالحاً.": ["Geçerli bir doğum tarihi girin.", "Enter a valid date of birth."],
+  "تثبيت AURA على الجهاز": ["AURA'yı cihaza yükle", "Install AURA on this device"],
+  "افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».": ["Tarayıcı menüsünü açıp “Ana ekrana ekle” veya “Uygulamayı yükle” seçeneğini seçin.", "Open your browser menu and choose “Add to Home Screen” or “Install app”."],
+  "تم تثبيت AURA على الجهاز.": ["AURA cihaza yüklendi.", "AURA has been installed on this device."],
+  "لم يكتمل تثبيت التطبيق. يمكنك المحاولة مجدداً من قائمة المتصفح.": ["Uygulama yüklenmedi. Tarayıcı menüsünden tekrar deneyebilirsiniz.", "App installation was not completed. You can try again from the browser menu."],
+  "تعذر فتح خيار تثبيت التطبيق.": ["Uygulama yükleme seçeneği açılamadı.", "Could not open the app installation prompt."],
+  "تأكيد بريد Google": ["Google e-postasını doğrula", "Verify Google email"],
+  "اطلب رمز التحقق من الزر أدناه، ثم أدخله لإكمال تسجيل الدخول.": ["Doğrulama kodunu aşağıdaki düğmeden isteyin, ardından girişinizi tamamlamak için kodu girin.", "Request a verification code with the button below, then enter it to finish signing in."],
+  "أدخل رمز التحقق المرسل إلى بريد Google لإكمال تسجيل الدخول.": ["Girişi tamamlamak için Google e-postanıza gönderilen doğrulama kodunu girin.", "Enter the verification code sent to your Google email to finish signing in."],
+  "رمز البريد المكوّن من ستة أرقام": ["Altı haneli e-posta kodu", "Six-digit email code"],
+  "تأكيد البريد والمتابعة": ["E-postayı doğrula ve devam et", "Verify email and continue"],
+  "إرسال أو إعادة إرسال الرمز": ["Kodu gönder veya yeniden gönder", "Send or resend code"],
+  "يتم إرسال رمز التحقق...": ["Doğrulama kodu gönderiliyor...", "Sending verification code..."],
+  "أُرسل الرمز. أدخله خلال عشر دقائق.": ["Kod gönderildi. On dakika içinde girin.", "Code sent. Enter it within ten minutes."],
+  "تعذر إرسال الرمز. تحقق من إعداد خدمة البريد وحاول مجدداً.": ["Kod gönderilemedi. E-posta hizmeti ayarlarını kontrol edip tekrar deneyin.", "Could not send the code. Check the email service setup and try again."],
+  "انتظر دقيقة قبل طلب رمز آخر.": ["Yeni kod istemeden önce bir dakika bekleyin.", "Wait one minute before requesting another code."],
+  "انتظر قليلاً قبل طلب رمز جديد.": ["Yeni kod istemeden önce biraz bekleyin.", "Wait a little before requesting another code."],
+  "يتم التحقق...": ["Doğrulanıyor...", "Verifying..."],
+  "الرمز غير صحيح أو انتهت صلاحيته. تحقق منه وحاول مجدداً.": ["Kod yanlış veya süresi dolmuş. Kontrol edip tekrar deneyin.", "The code is incorrect or expired. Check it and try again."],
+  "أدخل رمزاً مكوّناً من ستة أرقام.": ["Altı haneli bir kod girin.", "Enter a six-digit code."],
+  "تعذر التحقق الآن. حاول مجدداً بعد قليل.": ["Doğrulama şu anda yapılamıyor. Biraz sonra tekrar deneyin.", "Could not verify right now. Try again shortly."],
+  "لا يمكن استخدام هذا الحساب. تحقق من بريد Google أو تواصل مع الدعم.": ["Bu hesap kullanılamıyor. Google e-postanızı kontrol edin veya destekle iletişime geçin.", "This account can't be used. Check your Google email or contact support."]
 };
 const localeOptions = { ar: "ar-TR", tr: "tr-TR", en: "en-TR" };
 const copyKeys = Object.keys(copy).sort((a, b) => b.length - a.length);
@@ -601,6 +622,8 @@ let authOtpSent = false;
 let authPendingPhone = "";
 let authPendingBirthDate = "";
 let authPendingDisplayName = "";
+let deferredInstallPrompt = null;
+let googleEmailOtpBusy = false;
 let authMessage = null;
 let authMessageType = "error";
 let profileLoadingUserId = null;
@@ -1386,6 +1409,21 @@ function renderBirthDateScreen(errorMessage = "") {
   const accountLabel = currentUser?.email || currentUser?.phone || "";
   renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText("أكمل بيانات حسابك")}</h1><p>${translateText("أضف تاريخ ميلادك لإكمال التسجيل. يجب أن يكون عمرك 15 عاماً على الأقل.")}</p>${accountLabel ? `<p data-no-translate>${escapeHtml(accountLabel)}</p>` : ""}${message}<form id="birth-date-form" class="auth-form"><div class="field"><label for="auth-birth-date">${translateText("تاريخ الميلاد")}</label><input class="input" id="auth-birth-date" name="birth_date" type="date" required></div><button class="button" type="submit">${translateText("حفظ تاريخ الميلاد والمتابعة")}</button></form><div class="auth-switch"><button type="button" data-action="sign-out">${translateText("تسجيل الخروج")}</button></div></article>`);
 }
+function renderGoogleEmailOtpScreen(messageText = "", messageType = "error") {
+  const message = messageText
+    ? `<div class="auth-${messageType}" role="${messageType === "error" ? "alert" : "status"}">${translateText(messageText)}</div>`
+    : "";
+  const email = currentUser?.email || "";
+  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText("تأكيد بريد Google")}</h1><p>${translateText("اطلب رمز التحقق من الزر أدناه، ثم أدخله لإكمال تسجيل الدخول.")}</p><p data-no-translate>${escapeHtml(email)}</p>${message}<form id="google-email-otp-form" class="auth-form"><div class="field"><label for="google-email-otp">${translateText("رمز البريد المكوّن من ستة أرقام")}</label><input class="input" id="google-email-otp" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit" ${googleEmailOtpBusy ? "disabled" : ""}>${translateText("تأكيد البريد والمتابعة")}</button></form><button class="button secondary google-email-otp-send" type="button" data-action="google-email-otp-send" ${googleEmailOtpBusy ? "disabled" : ""}>${translateText("إرسال أو إعادة إرسال الرمز")}</button><div class="auth-switch"><button type="button" data-action="sign-out">${translateText("تسجيل الخروج")}</button></div></article>`);
+}
+function isPwaInstalled() {
+  return Boolean(window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true);
+}
+function renderInstallButton() {
+  return isPwaInstalled()
+    ? ""
+    : `<button type="button" class="button secondary install-app-button" data-action="install-app">${translateText("تثبيت AURA على الجهاز")}</button>`;
+}
 function renderAuthScreen() {
   const signup = authMode === "signup";
   const founder = authMode === "founder";
@@ -1404,7 +1442,7 @@ function renderAuthScreen() {
     ? `<div class="field"><label for="auth-otp">${translateText("رمز التأكيد المكوّن من ست أرقام")}</label><input class="input" id="auth-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div>`
     : "";
   const googleButton = founder ? "" : `<button type="button" class="button secondary google-auth-button" data-action="auth-google"><span aria-hidden="true">G</span>${translateText("تسجيل الدخول باستخدام Google")}</button>`;
-  const accountForm = `<form id="auth-form" class="auth-form">${signup ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" value="${escapeHtml(authPendingDisplayName)}" ${authOtpSent ? "readonly" : ""} required maxlength="100"></div>${birthDateField}` : ""}${identityField}${authMethod === "email" ? `<div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="8"></div>` : ""}${phoneOtpField}<button class="button" type="submit">${authMethod === "phone" ? translateText(authOtpSent ? "تأكيد وتسجيل الدخول" : "إرسال رمز التأكيد") : translateText(signup ? "إنشاء حساب زبون" : "تسجيل الدخول")}</button>${authMethod === "phone" && authOtpSent ? `<button class="button secondary" type="button" data-action="auth-resend-phone">${translateText("إعادة إرسال الرمز")}</button>` : ""}</form>${googleButton}`;
+  const accountForm = `<form id="auth-form" class="auth-form">${signup ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" value="${escapeHtml(authPendingDisplayName)}" ${authOtpSent ? "readonly" : ""} required maxlength="100"></div>${birthDateField}` : ""}${identityField}${authMethod === "email" ? `<div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="8"></div>` : ""}${phoneOtpField}<button class="button" type="submit">${authMethod === "phone" ? translateText(authOtpSent ? "تأكيد وتسجيل الدخول" : "إرسال رمز التأكيد") : translateText(signup ? "إنشاء حساب زبون" : "تسجيل الدخول")}</button>${authMethod === "phone" && authOtpSent ? `<button class="button secondary" type="button" data-action="auth-resend-phone">${translateText("إعادة إرسال الرمز")}</button>` : ""}</form>${googleButton}${renderInstallButton()}`;
   renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(founder ? "دخول المؤسس" : signup ? "أنشئ حسابك" : "أهلاً بعودتك")}</h1><p>${translateText(founder ? "أدخل رمز المؤسس المخصص للدخول إلى لوحة الإدارة." : signup ? "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين والسائقين تحتاج موافقة المؤسس." : "سجّل دخولك كزبون أو بائع أو سائق لمتابعة حسابك وطلباتك.")}</p>${tabs}${message}${founder ? founderForm : accountForm}<div class="auth-switch">${founder ? `<button type="button" data-action="auth-mode" data-mode="login">${translateText("العودة لتسجيل المستخدمين")}</button>` : `${translateText(signup ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟")} <button type="button" data-action="auth-mode" data-mode="${signup ? "login" : "signup"}">${translateText(signup ? "تسجيل الدخول" : "إنشاء حساب زبون")}</button>`}</div>${founder ? "" : `<div class="auth-switch"><button type="button" data-action="auth-mode" data-mode="founder">${translateText("دخول المؤسس برمز خاص")}</button></div>`}<div class="auth-note">${translateText("لا يمكن إنشاء حساب مؤسس من التسجيل العام. يحدد دور الحساب الخادم وليس المتصفح.")}</div></article>`);
 }
 function renderAuthError(error) {
@@ -1438,6 +1476,33 @@ async function loadDriverApplication() {
     .maybeSingle();
   if (error) throw error;
   driverApplication = data;
+}
+function googleEmailOtpErrorMessage(error, sending) {
+  const status = error?.context?.status;
+  if (status === 429) return "انتظر قليلاً قبل طلب رمز جديد.";
+  if (status === 403 || status === 409) return "لا يمكن استخدام هذا الحساب. تحقق من بريد Google أو تواصل مع الدعم.";
+  return sending
+    ? "تعذر إرسال الرمز. تحقق من إعداد خدمة البريد وحاول مجدداً."
+    : "تعذر التحقق الآن. حاول مجدداً بعد قليل.";
+}
+async function sendGoogleEmailOtp() {
+  if (googleEmailOtpBusy) return;
+  if (!currentUser?.email) {
+    renderGoogleEmailOtpScreen("لا يمكن استخدام هذا الحساب. تحقق من بريد Google أو تواصل مع الدعم.");
+    return;
+  }
+  googleEmailOtpBusy = true;
+  renderGoogleEmailOtpScreen("يتم إرسال رمز التحقق...", "success");
+  const result = await runRemote(
+    supabaseClient.functions.invoke("google-email-otp", { body: { action: "send" } }),
+    "تعذر إرسال رمز Google:"
+  );
+  googleEmailOtpBusy = false;
+  if (!result.ok) {
+    renderGoogleEmailOtpScreen(googleEmailOtpErrorMessage(result.error, true));
+    return;
+  }
+  renderGoogleEmailOtpScreen("أُرسل الرمز. أدخله خلال عشر دقائق.", "success");
 }
 async function loadRemoteState() {
   if (activeRole === "driver") {
@@ -1554,7 +1619,7 @@ async function activateSession(session) {
   try {
     currentUser = session.user;
     const { data: profile, error } = await supabaseClient.from("profiles")
-      .select("id,display_name,role,status,email,google_id,avatar_url,birth_date")
+      .select("id,display_name,role,status,email,google_id,avatar_url,birth_date,google_email_verified_at,google_email_verified_email")
       .eq("id", userId)
       .single();
     if (error) throw error;
@@ -1563,6 +1628,21 @@ async function activateSession(session) {
     if (!profile.birth_date) {
       currentProfile = null;
       renderBirthDateScreen();
+      return;
+    }
+    const appProviders = session.user.app_metadata?.providers;
+    const isGoogleUser = Boolean(profile.google_id)
+      || session.user.app_metadata?.provider === "google"
+      || (Array.isArray(appProviders) && appProviders.includes("google"))
+      || (Array.isArray(session.user.identities) && session.user.identities.some(identity => identity.provider === "google"));
+    const verifiedGoogleEmail = profile.google_email_verified_at
+      && profile.email
+      && session.user.email
+      && profile.google_email_verified_email?.toLowerCase() === profile.email.toLowerCase()
+      && profile.email.toLowerCase() === session.user.email.toLowerCase();
+    if (isGoogleUser && !verifiedGoogleEmail) {
+      currentProfile = null;
+      renderGoogleEmailOtpScreen();
       return;
     }
     currentProfile = profile;
@@ -1592,6 +1672,7 @@ function clearAuthenticatedSession() {
   authPendingPhone = "";
   authPendingBirthDate = "";
   authPendingDisplayName = "";
+  googleEmailOtpBusy = false;
   currentUser = null;
   currentProfile = null;
   currentDriver = null;
@@ -1897,7 +1978,7 @@ function openAccountMenu() {
         ? `<div class="auth-success">${translateText("تمت الموافقة؛ سجّل الخروج ثم ادخل لتفعيل حساب السائق.")}</div>`
         : `<button class="button secondary" data-action="apply-driver">${translateText(driverApplication?.status === "rejected" ? "إعادة تقديم طلب سائق" : "التقديم للانضمام كسائق")}</button>`
     : "";
-  showModal("الحساب", `<div class="account-summary"><span class="avatar">${escapeHtml((currentProfile.display_name || currentUser.email).slice(0, 1))}</span><span><strong data-no-translate>${escapeHtml(currentProfile.display_name || currentUser.email)}</strong><small>${translateText(roleProfiles[activeRole].subtitle)} · <span data-no-translate>${escapeHtml(currentUser.email)}</span></small></span></div>${sellerRequest}${driverRequest}<button class="button danger account-signout" data-action="sign-out">${translateText("تسجيل الخروج")}</button>`);
+  showModal("الحساب", `<div class="account-summary"><span class="avatar">${escapeHtml((currentProfile.display_name || currentUser.email).slice(0, 1))}</span><span><strong data-no-translate>${escapeHtml(currentProfile.display_name || currentUser.email)}</strong><small>${translateText(roleProfiles[activeRole].subtitle)} · <span data-no-translate>${escapeHtml(currentUser.email)}</span></small></span></div>${sellerRequest}${driverRequest}${renderInstallButton()}<button class="button danger account-signout" data-action="sign-out">${translateText("تسجيل الخروج")}</button>`);
 }
 function openSellerApplicationForm() {
   showModal("طلب الانضمام كبائع", `<form id="seller-application-form" class="settings-form"><div class="field"><label for="application-store-name">اسم المحل</label><input class="input" id="application-store-name" name="storeName" required maxlength="120"></div><div class="field"><label for="application-category">التخصص</label><select class="select" id="application-category" name="category">${categories.filter(item => item !== "الكل").map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join("")}</select></div><div class="field"><label for="application-neighborhood">الحي</label><input class="input" id="application-neighborhood" name="neighborhood" required maxlength="120"></div><p class="section-description">${translateText("بعد إرسال الطلب، يراجعه المؤسس قبل تفعيل حساب البائع.")}</p><button class="button" type="submit">${translateText("إرسال طلب الانضمام")}</button></form>`);
@@ -2056,6 +2137,27 @@ document.addEventListener("click", async event => {
       "تعذر بدء تسجيل الدخول عبر Google:"
     );
     if (!result.ok) setAuthMessage(result.error?.message || "تعذر بدء تسجيل الدخول عبر Google.", "error");
+  }
+  else if (action === "google-email-otp-send") {
+    await sendGoogleEmailOtp();
+  }
+  else if (action === "install-app") {
+    if (!deferredInstallPrompt) {
+      notify("افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».");
+      return;
+    }
+    const installPrompt = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome !== "accepted") {
+        notify("لم يكتمل تثبيت التطبيق. يمكنك المحاولة مجدداً من قائمة المتصفح.");
+      }
+    } catch (error) {
+      console.error("تعذر عرض مطالبة تثبيت AURA:", error);
+      notify("تعذر فتح خيار تثبيت التطبيق.");
+    }
   }
   else if (action === "auth-resend-phone") {
     if (!authPendingPhone) return;
@@ -2370,7 +2472,36 @@ async function uploadProductImage(oldProduct) {
 document.addEventListener("submit", async event => {
   const form = event.target;
   const data = new FormData(form);
-  if (form.id === "birth-date-form") {
+  if (form.id === "google-email-otp-form") {
+    event.preventDefault();
+    if (googleEmailOtpBusy) return;
+    const code = String(data.get("code") || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      renderGoogleEmailOtpScreen("أدخل رمزاً مكوّناً من ستة أرقام.");
+      return;
+    }
+    googleEmailOtpBusy = true;
+    renderGoogleEmailOtpScreen("يتم التحقق...", "success");
+    const result = await runRemote(
+      supabaseClient.functions.invoke("google-email-otp", { body: { action: "verify", code } }),
+      "تعذر تأكيد بريد Google:"
+    );
+    googleEmailOtpBusy = false;
+    if (!result.ok) {
+      renderGoogleEmailOtpScreen(googleEmailOtpErrorMessage(result.error, false));
+      return;
+    }
+    if (result.data?.verified !== true) {
+      renderGoogleEmailOtpScreen("الرمز غير صحيح أو انتهت صلاحيته. تحقق منه وحاول مجدداً.");
+      return;
+    }
+    const sessionResult = await runRemote(supabaseClient.auth.getSession(), "تعذر استعادة جلسة الحساب:");
+    if (!sessionResult.ok || !sessionResult.data.session) {
+      renderGoogleEmailOtpScreen("تعذر التحقق الآن. حاول مجدداً بعد قليل.");
+      return;
+    }
+    await activateSession(sessionResult.data.session);
+  } else if (form.id === "birth-date-form") {
     event.preventDefault();
     const birthDate = String(data.get("birth_date") || "").trim();
     if (!isAtLeast15(birthDate)) {
@@ -2611,6 +2742,15 @@ document.addEventListener("submit", async event => {
 });
 
 initializeAuthentication().catch(error => renderAuthError(error));
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  document.querySelectorAll('[data-action="install-app"]').forEach(button => button.remove());
+  notify("تم تثبيت AURA على الجهاز.");
+});
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("./sw.js").catch(error => console.error("تعذر تسجيل عامل الخدمة:", error));
 }
