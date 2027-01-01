@@ -277,7 +277,7 @@ const copy = {
   "أنشئ مشروعاً في Supabase، ثم نفّذ ملف": ["Supabase'te bir proje oluşturun ve şu dosyayı çalıştırın:", "Create a Supabase project, then run"],
   "من SQL Editor.": ["SQL Editor'de.", "in the SQL Editor."],
   "ضع Project URL ومفتاح publishable أو anon في": ["Project URL ve publishable veya anon anahtarını şuraya ekleyin:", "Add your Project URL and publishable or anon key to"],
-  "أنشئ أول حساب، ثم امنحه founder من SQL Editor حسب تعليمات README.": ["İlk hesabı oluşturun, ardından README talimatlarına göre SQL Editor'de founder rolü verin.", "Create the first account, then grant it the founder role in the SQL Editor as described in README."],
+  "فعّل طرق الدخول المطلوبة من إعدادات Authentication في Supabase.": ["Supabase ayarlarında gerekli giriş yöntemlerini etkinleştirin.", "Enable the required sign-in methods in Supabase Authentication settings."],
   "لا تضع service_role key في المتصفح أو في ملفات الواجهة. الصلاحيات تعتمد على سياسات RLS في قاعدة البيانات.": ["service_role anahtarını tarayıcıya veya istemci dosyalarına koymayın. Yetkiler veritabanındaki RLS politikalarıyla korunur.", "Never put the service_role key in the browser or client files. Database access is protected by RLS policies."],
   "فتح لوحة Supabase": ["Supabase panelini aç", "Open Supabase dashboard"],
   "تعذر تحميل بيانات الحساب": ["Hesap bilgileri yüklenemedi", "Could not load account data"],
@@ -288,6 +288,12 @@ const copy = {
   "إنشاء حساب زبون": ["Müşteri hesabı oluştur", "Create customer account"],
   "أنشئ حسابك": ["Hesabınızı oluşturun", "Create your account"],
   "أهلاً بعودتك": ["Tekrar hoş geldiniz", "Welcome back"],
+  "حسابات البائعين والسائقين تحتاج مراجعة الإدارة.": ["Satıcı ve sürücü hesapları yönetim incelemesi gerektirir.", "Seller and driver accounts require administrative review."],
+  "تعذر التحقق من مستوى أمان الحساب:": ["Hesap güvenlik düzeyi doğrulanamadı:", "Could not verify the account security level:"],
+  "تعذر تحميل عوامل التحقق:": ["Doğrulama faktörleri yüklenemedi:", "Could not load verification factors:"],
+  "تعذر إعادة تهيئة التحقق بخطوتين:": ["İki aşamalı doğrulama yeniden başlatılamadı:", "Could not reset two-step verification:"],
+  "تعذر إعداد التحقق بخطوتين:": ["İki aşamalı doğrulama ayarlanamadı:", "Could not set up two-step verification:"],
+  "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين والسائقين تحتاج مراجعة الإدارة.": ["Mahalle mağazalarından sipariş vermek için müşteri olarak kaydolun. Satıcı ve sürücü hesapları yönetim incelemesi gerektirir.", "Sign up as a customer to order from neighborhood stores. Seller and driver accounts require administrative review."],
   "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين تحتاج موافقة المؤسس.": ["Mahalle mağazalarından sipariş vermek için müşteri olarak kaydolun. Satıcı hesapları kurucu onayı gerektirir.", "Sign up as a customer to order from neighborhood stores. Seller accounts require founder approval."],
   "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين والسائقين تحتاج موافقة المؤسس.": ["Mahalle mağazalarından sipariş vermek için müşteri olarak kaydolun. Satıcı ve sürücü hesapları kurucu onayı gerektirir.", "Sign up as a customer to order from neighborhood stores. Seller and driver accounts require founder approval."],
   "سجّل دخولك كزبون أو بائع أو سائق لمتابعة حسابك وطلباتك.": ["Hesabınızı ve siparişlerinizi görmek için müşteri, satıcı veya sürücü olarak giriş yapın.", "Sign in as a customer, seller, or driver to access your account and orders."],
@@ -428,16 +434,15 @@ const copy = {
   "Credit applied to order": ["Siparişte promosyon bakiyesi kullanıldı", "Promotional credit applied to order"],
   "Credit refunded after order cancellation": ["İptal edilen siparişin promosyon bakiyesi iade edildi", "Promotional credit refunded after order cancellation"],
   "تسجيل الدخول باستخدام Google": ["Google ile giriş yap", "Sign in with Google"],
-  "دخول المؤسس الآمن": ["Güvenli kurucu girişi", "Secure founder sign-in"],
-  "أدخل البريد الإلكتروني وكلمة المرور لحساب المؤسس للدخول إلى لوحة الإدارة.": ["Yönetim paneline girmek için kurucu hesabınızın e-posta adresini ve parolasını girin.", "Enter the founder account email and password to access the admin panel."],
-  "إعداد التحقق بخطوتين للمؤسس": ["Kurucu için iki aşamalı doğrulamayı ayarlayın", "Set up founder two-step verification"],
+  "تأكيد إضافي للحساب": ["Ek hesap doğrulaması", "Additional account verification"],
+  "إعداد التحقق بخطوتين": ["İki aşamalı doğrulamayı ayarlayın", "Set up two-step verification"],
   "رمز QR لإعداد Authenticator": ["Authenticator kurulumu için QR kodu", "Authenticator setup QR code"],
   "امسح رمز QR بتطبيق Authenticator، ثم أدخل الرمز المكوّن من ستة أرقام.": ["QR kodunu bir kimlik doğrulayıcı uygulamayla tarayın, ardından altı haneli kodu girin.", "Scan the QR code with an authenticator app, then enter the six-digit code."],
-  "أدخل الرمز الحالي من تطبيق Authenticator لإكمال دخول المؤسس.": ["Kurucu girişini tamamlamak için kimlik doğrulayıcı uygulamanızdaki güncel kodu girin.", "Enter the current code from your authenticator app to finish founder sign-in."],
+  "أدخل الرمز الحالي من تطبيق Authenticator لتأكيد حسابك.": ["Hesabınızı doğrulamak için kimlik doğrulayıcı uygulamanızdaki güncel kodu girin.", "Enter the current code from your authenticator app to verify your account."],
   "المفتاح اليدوي لإعداد Authenticator": ["Authenticator kurulumu için manuel anahtar", "Manual authenticator setup key"],
   "رمز Authenticator المكوّن من ستة أرقام": ["Altı haneli Authenticator kodu", "Six-digit authenticator code"],
   "تأكيد الرمز والمتابعة": ["Kodu doğrula ve devam et", "Verify code and continue"],
-  "الرمز غير صحيح أو انتهت صلاحيته. تحقق من تطبيق Authenticator وحاول مجدداً.": ["Kod yanlış veya süresi dolmuş. Authenticator uygulamanızı kontrol edip tekrar deneyin.", "The code is incorrect or expired. Check your authenticator app and try again."],
+  "رمز التحقق غير صحيح أو انتهت صلاحيته. تحقق من تطبيق Authenticator وحاول مجدداً.": ["Doğrulama kodu yanlış veya süresi dolmuş. Authenticator uygulamanızı kontrol edip tekrar deneyin.", "The verification code is incorrect or expired. Check your authenticator app and try again."],
   "تعذر بدء التحقق بخطوتين. تحقق من الاتصال وحاول مجدداً.": ["İki aşamalı doğrulama başlatılamadı. Bağlantınızı kontrol edip tekrar deneyin.", "Could not start two-step verification. Check your connection and try again."],
   "تعذر عرض رمز QR. أدخل المفتاح اليدوي في تطبيق Authenticator.": ["QR kodu gösterilemiyor. Manuel anahtarı Authenticator uygulamanıza girin.", "Could not display the QR code. Enter the manual key in your authenticator app."],
   "يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.": ["Şu anda doğrulanamıyor. Saati ve internet bağlantınızı kontrol edip tekrar deneyin.", "Could not verify right now. Check your device time and internet connection, then try again."],
@@ -1406,7 +1411,7 @@ function renderAuthFrame(content) {
 }
 function renderSetupScreen() {
   const sdkMissing = !window.supabase?.createClient;
-  renderAuthFrame(`<article class="auth-card setup-card"><div class="auth-kicker">AURA · ${translateText("إعداد آمن للحسابات")}</div><h1>${translateText("اربط مشروع Supabase للمتابعة")}</h1><p>${translateText(sdkMissing ? "تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة." : "التسجيل محجوب حتى تجهّز ربط Supabase. لن نعرض بيانات المعاينة أو نسمح بتبديل الأدوار كبديل عن تسجيل الدخول.")}</p><ol class="auth-setup-list"><li>${translateText("أنشئ مشروعاً في Supabase، ثم نفّذ ملف") } <code>supabase/schema.sql</code> ${translateText("من SQL Editor.")}</li><li>${translateText("ضع Project URL ومفتاح publishable أو anon في") } <code>supabase-config.js</code>.</li><li>${translateText("أنشئ أول حساب، ثم امنحه founder من SQL Editor حسب تعليمات README.")}</li></ol><div class="auth-note">${translateText("لا تضع service_role key في المتصفح أو في ملفات الواجهة. الصلاحيات تعتمد على سياسات RLS في قاعدة البيانات.")}</div><p class="auth-switch"><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">${translateText("فتح لوحة Supabase")}</a></p></article>`);
+  renderAuthFrame(`<article class="auth-card setup-card"><div class="auth-kicker">AURA · ${translateText("إعداد آمن للحسابات")}</div><h1>${translateText("اربط مشروع Supabase للمتابعة")}</h1><p>${translateText(sdkMissing ? "تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة." : "التسجيل محجوب حتى تجهّز ربط Supabase. لن نعرض بيانات المعاينة أو نسمح بتبديل الأدوار كبديل عن تسجيل الدخول.")}</p><ol class="auth-setup-list"><li>${translateText("أنشئ مشروعاً في Supabase، ثم نفّذ ملف") } <code>supabase/schema.sql</code> ${translateText("من SQL Editor.")}</li><li>${translateText("ضع Project URL ومفتاح publishable أو anon في") } <code>supabase-config.js</code>.</li><li>${translateText("فعّل طرق الدخول المطلوبة من إعدادات Authentication في Supabase.")}</li></ol><div class="auth-note">${translateText("لا تضع service_role key في المتصفح أو في ملفات الواجهة. الصلاحيات تعتمد على سياسات RLS في قاعدة البيانات.")}</div><p class="auth-switch"><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">${translateText("فتح لوحة Supabase")}</a></p></article>`);
 }
 function isAtLeast15(birthDateValue) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDateValue)) return false;
@@ -1432,19 +1437,19 @@ function renderGoogleEmailOtpScreen(messageText = "", messageType = "error") {
   const email = currentUser?.email || "";
   renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText("تأكيد بريد Google")}</h1><p>${translateText("اطلب رمز التحقق من الزر أدناه، ثم أدخله لإكمال تسجيل الدخول.")}</p><p data-no-translate>${escapeHtml(email)}</p>${message}<form id="google-email-otp-form" class="auth-form"><div class="field"><label for="google-email-otp">${translateText("رمز البريد المكوّن من ستة أرقام")}</label><input class="input" id="google-email-otp" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit" ${googleEmailOtpBusy ? "disabled" : ""}>${translateText("تأكيد البريد والمتابعة")}</button></form><button class="button secondary google-email-otp-send" type="button" data-action="google-email-otp-send" ${googleEmailOtpBusy ? "disabled" : ""}>${translateText("إرسال أو إعادة إرسال الرمز")}</button><div class="auth-switch"><button type="button" data-action="sign-out">${translateText("تسجيل الخروج")}</button></div></article>`);
 }
-function renderFounderMfaScreen(messageText = "", messageType = "error") {
+function renderMfaScreen(messageText = "", messageType = "error") {
   const enrolling = founderMfaState?.mode === "enroll";
   const message = messageText
     ? `<div class="auth-${messageType}" role="${messageType === "error" ? "alert" : "status"}">${translateText(messageText)}</div>`
     : "";
   const qrCode = founderMfaState?.qrCode;
   const safeQrCode = typeof qrCode === "string" && /^data:image\/svg\+xml(?:;|,)/i.test(qrCode)
-    ? `<img class="founder-mfa-qr" src="${escapeHtml(qrCode)}" alt="${translateText("رمز QR لإعداد Authenticator")}">`
+    ? `<img class="auth-mfa-qr" src="${escapeHtml(qrCode)}" alt="${translateText("رمز QR لإعداد Authenticator")}">`
     : "";
   const setupInstructions = enrolling
-    ? `<p>${translateText("امسح رمز QR بتطبيق Authenticator، ثم أدخل الرمز المكوّن من ستة أرقام.")}</p>${safeQrCode || `<div class="auth-note">${translateText("تعذر عرض رمز QR. أدخل المفتاح اليدوي في تطبيق Authenticator.")}</div>`}<div class="field"><label>${translateText("المفتاح اليدوي لإعداد Authenticator")}</label><code class="founder-mfa-secret" data-no-translate>${escapeHtml(founderMfaState.secret || "")}</code></div>`
-    : `<p>${translateText("أدخل الرمز الحالي من تطبيق Authenticator لإكمال دخول المؤسس.")}</p>`;
-  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(enrolling ? "إعداد التحقق بخطوتين للمؤسس" : "دخول المؤسس")}</h1>${setupInstructions}${message}<form id="founder-mfa-form" class="auth-form"><div class="field"><label for="founder-mfa-code">${translateText("رمز Authenticator المكوّن من ستة أرقام")}</label><input class="input" id="founder-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit" ${founderMfaBusy ? "disabled" : ""}>${translateText("تأكيد الرمز والمتابعة")}</button></form><div class="auth-switch"><button type="button" data-action="sign-out" ${founderMfaBusy ? "disabled" : ""}>${translateText("تسجيل الخروج")}</button></div></article>`);
+    ? `<p>${translateText("امسح رمز QR بتطبيق Authenticator، ثم أدخل الرمز المكوّن من ستة أرقام.")}</p>${safeQrCode || `<div class="auth-note">${translateText("تعذر عرض رمز QR. أدخل المفتاح اليدوي في تطبيق Authenticator.")}</div>`}<div class="field"><label>${translateText("المفتاح اليدوي لإعداد Authenticator")}</label><code class="auth-mfa-secret" data-no-translate>${escapeHtml(founderMfaState.secret || "")}</code></div>`
+    : `<p>${translateText("أدخل الرمز الحالي من تطبيق Authenticator لتأكيد حسابك.")}</p>`;
+  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(enrolling ? "إعداد التحقق بخطوتين" : "تأكيد إضافي للحساب")}</h1>${setupInstructions}${message}<form id="mfa-form" class="auth-form"><div class="field"><label for="mfa-code">${translateText("رمز Authenticator المكوّن من ستة أرقام")}</label><input class="input" id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit" ${founderMfaBusy ? "disabled" : ""}>${translateText("تأكيد الرمز والمتابعة")}</button></form><div class="auth-switch"><button type="button" data-action="sign-out" ${founderMfaBusy ? "disabled" : ""}>${translateText("تسجيل الخروج")}</button></div></article>`);
 }
 function isPwaInstalled() {
   return Boolean(window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true);
@@ -1456,24 +1461,23 @@ function renderInstallButton() {
 }
 function renderAuthScreen() {
   const signup = authMode === "signup";
-  const founder = authMode === "founder";
   const message = authMessage
     ? `<div class="auth-${authMessageType}" role="${authMessageType === "error" ? "alert" : "status"}">${escapeHtml(authMessage)}</div>`
     : "";
-  const tabs = founder ? "" : `<div class="auth-method-tabs"><button type="button" class="${authMethod === "email" ? "active" : ""}" data-action="auth-method" data-method="email">${translateText("البريد الإلكتروني")}</button><button type="button" class="${authMethod === "phone" ? "active" : ""}" data-action="auth-method" data-method="phone">${translateText("رقم الهاتف")}</button></div>`;
+  const tabs = `<div class="auth-method-tabs"><button type="button" class="${authMethod === "email" ? "active" : ""}" data-action="auth-method" data-method="email">${translateText("البريد الإلكتروني")}</button><button type="button" class="${authMethod === "phone" ? "active" : ""}" data-action="auth-method" data-method="phone">${translateText("رقم الهاتف")}</button></div>`;
   const identityField = authMethod === "phone"
     ? `<div class="field"><label for="auth-phone">${translateText("رقم الهاتف داخل تركيا")}</label><input class="input" id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+90 5xx xxx xx xx" required maxlength="18" ${authOtpSent ? "readonly" : ""} value="${escapeHtml(authPendingPhone)}"></div>`
     : `<div class="field"><label for="auth-email">${translateText("البريد الإلكتروني")}</label><input class="input" id="auth-email" name="email" type="email" autocomplete="email" required></div>`;
-  const founderForm = `<form id="auth-form" class="auth-form"><div class="field"><label for="auth-email">${translateText("البريد الإلكتروني")}</label><input class="input" id="auth-email" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="12"></div><button class="button" type="submit">${translateText("دخول المؤسس")}</button></form>`;
   const birthDateField = signup
     ? `<div class="field"><label for="auth-birth-date">${translateText("تاريخ الميلاد")}</label><input class="input" id="auth-birth-date" name="birth_date" type="date" value="${escapeHtml(authPendingBirthDate)}" required ${authOtpSent ? "readonly" : ""}></div>`
     : "";
   const phoneOtpField = authMethod === "phone" && authOtpSent
     ? `<div class="field"><label for="auth-otp">${translateText("رمز التأكيد المكوّن من ست أرقام")}</label><input class="input" id="auth-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div>`
     : "";
-  const googleButton = founder ? "" : `<button type="button" class="button secondary google-auth-button" data-action="auth-google"><span aria-hidden="true">G</span>${translateText("تسجيل الدخول باستخدام Google")}</button>`;
-  const accountForm = `<form id="auth-form" class="auth-form">${signup ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" value="${escapeHtml(authPendingDisplayName)}" ${authOtpSent ? "readonly" : ""} required maxlength="100"></div>${birthDateField}` : ""}${identityField}${authMethod === "email" ? `<div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="8"></div>` : ""}${phoneOtpField}<button class="button" type="submit">${authMethod === "phone" ? translateText(authOtpSent ? "تأكيد وتسجيل الدخول" : "إرسال رمز التأكيد") : translateText(signup ? "إنشاء حساب زبون" : "تسجيل الدخول")}</button>${authMethod === "phone" && authOtpSent ? `<button class="button secondary" type="button" data-action="auth-resend-phone">${translateText("إعادة إرسال الرمز")}</button>` : ""}</form>${googleButton}${renderInstallButton()}`;
-  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(founder ? "دخول المؤسس" : signup ? "أنشئ حسابك" : "أهلاً بعودتك")}</h1><p>${translateText(founder ? "أدخل البريد الإلكتروني وكلمة المرور لحساب المؤسس للدخول إلى لوحة الإدارة." : signup ? "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين والسائقين تحتاج موافقة المؤسس." : "سجّل دخولك كزبون أو بائع أو سائق لمتابعة حسابك وطلباتك.")}</p>${tabs}${message}${founder ? founderForm : accountForm}<div class="auth-switch">${founder ? `<button type="button" data-action="auth-mode" data-mode="login">${translateText("العودة لتسجيل المستخدمين")}</button>` : `${translateText(signup ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟")} <button type="button" data-action="auth-mode" data-mode="${signup ? "login" : "signup"}">${translateText(signup ? "تسجيل الدخول" : "إنشاء حساب زبون")}</button>`}</div>${founder ? "" : `<div class="auth-switch"><button type="button" data-action="auth-mode" data-mode="founder">${translateText("دخول المؤسس الآمن")}</button></div>`}<div class="auth-note">${translateText("لا يمكن إنشاء حساب مؤسس من التسجيل العام. يحدد دور الحساب الخادم وليس المتصفح.")}</div></article>`);
+  const googleButton = `<button type="button" class="button secondary google-auth-button" data-action="auth-google"><span aria-hidden="true">G</span>${translateText("تسجيل الدخول باستخدام Google")}</button>`;
+  const passwordMinLength = signup ? 'minlength="8"' : "";
+  const accountForm = `<form id="auth-form" class="auth-form">${signup ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" value="${escapeHtml(authPendingDisplayName)}" ${authOtpSent ? "readonly" : ""} required maxlength="100"></div>${birthDateField}` : ""}${identityField}${authMethod === "email" ? `<div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required ${passwordMinLength}></div>` : ""}${phoneOtpField}<button class="button" type="submit">${authMethod === "phone" ? translateText(authOtpSent ? "تأكيد وتسجيل الدخول" : "إرسال رمز التأكيد") : translateText(signup ? "إنشاء حساب زبون" : "تسجيل الدخول")}</button>${authMethod === "phone" && authOtpSent ? `<button class="button secondary" type="button" data-action="auth-resend-phone">${translateText("إعادة إرسال الرمز")}</button>` : ""}</form>${googleButton}${renderInstallButton()}`;
+  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(signup ? "أنشئ حسابك" : "أهلاً بعودتك")}</h1><p>${translateText(signup ? "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين والسائقين تحتاج مراجعة الإدارة." : "سجّل دخولك كزبون أو بائع أو سائق لمتابعة حسابك وطلباتك.")}</p>${tabs}${message}${accountForm}<div class="auth-switch">${translateText(signup ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟")} <button type="button" data-action="auth-mode" data-mode="${signup ? "login" : "signup"}">${translateText(signup ? "تسجيل الدخول" : "إنشاء حساب زبون")}</button></div></article>`);
 }
 function renderAuthError(error) {
   console.error("تعذر تحميل حساب AURA:", error);
@@ -1644,7 +1648,7 @@ async function loadRemoteState() {
 async function prepareFounderMfa() {
   const assuranceResult = await runRemote(
     supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel(),
-    "تعذر التحقق من مستوى حماية المؤسس:"
+    "تعذر التحقق من مستوى أمان الحساب:"
   );
   if (!assuranceResult.ok) throw assuranceResult.error;
   if (assuranceResult.data?.currentLevel === "aal2" && assuranceResult.data?.nextLevel === "aal2") {
@@ -1654,14 +1658,14 @@ async function prepareFounderMfa() {
 
   const factorsResult = await runRemote(
     supabaseClient.auth.mfa.listFactors(),
-    "تعذر تحميل عوامل التحقق للمؤسس:"
+    "تعذر تحميل عوامل التحقق:"
   );
   if (!factorsResult.ok) throw factorsResult.error;
   const totpFactors = Array.isArray(factorsResult.data?.totp) ? factorsResult.data.totp : [];
   const verifiedFactor = totpFactors.find(factor => factor.status === "verified");
   if (verifiedFactor) {
     founderMfaState = { mode: "challenge", factorId: verifiedFactor.id };
-    renderFounderMfaScreen();
+    renderMfaScreen();
     return false;
   }
 
@@ -1669,26 +1673,26 @@ async function prepareFounderMfa() {
   if (unverifiedFactor) {
     const removeResult = await runRemote(
       supabaseClient.auth.mfa.unenroll({ factorId: unverifiedFactor.id }),
-      "تعذر إعادة تهيئة التحقق بخطوتين للمؤسس:"
+      "تعذر إعادة تهيئة التحقق بخطوتين:"
     );
     if (!removeResult.ok) throw removeResult.error;
   }
 
   const enrollmentResult = await runRemote(
-    supabaseClient.auth.mfa.enroll({ factorType: "totp", friendlyName: "AURA Founder" }),
-    "تعذر إعداد التحقق بخطوتين للمؤسس:"
+    supabaseClient.auth.mfa.enroll({ factorType: "totp", friendlyName: "AURA Admin" }),
+    "تعذر إعداد التحقق بخطوتين:"
   );
   if (!enrollmentResult.ok) throw enrollmentResult.error;
   const factorId = enrollmentResult.data?.id;
   const totp = enrollmentResult.data?.totp;
-  if (!factorId || !totp?.secret) throw new Error("تعذر إنشاء عامل Authenticator للمؤسس.");
+  if (!factorId || !totp?.secret) throw new Error("تعذر إنشاء عامل Authenticator.");
   founderMfaState = {
     mode: "enroll",
     factorId,
     qrCode: totp.qr_code || "",
     secret: totp.secret
   };
-  renderFounderMfaScreen();
+  renderMfaScreen();
   return false;
 }
 async function activateSession(session) {
@@ -2199,7 +2203,7 @@ document.addEventListener("click", async event => {
     else renderSetupScreen();
   }
   else if (action === "auth-mode") {
-    authMode = ["signup", "login", "founder"].includes(button.dataset.mode) ? button.dataset.mode : "login";
+    authMode = button.dataset.mode === "signup" ? "signup" : "login";
     authMessage = null;
     authOtpSent = false;
     authPendingPhone = "";
@@ -2250,10 +2254,11 @@ document.addEventListener("click", async event => {
   else if (action === "auth-resend-phone") {
     if (!authPendingPhone) return;
     const result = await runRemote(
-      supabaseClient.auth.signInWithOtp({ phone: authPendingPhone }),
+      supabaseClient.auth.signInWithOtp({ phone: authPendingPhone, options: { shouldCreateUser: false } }),
       "تعذر إعادة إرسال رمز الهاتف:"
     );
     if (result.ok) setAuthMessage("أُرسل رمز تأكيد جديد إلى رقمك.", "success");
+    else setAuthMessage(result.error?.message || "تعذر إعادة إرسال رمز الهاتف. تحقق من إعدادات SMS وحاول مجدداً.");
   }
   else if (action === "export-auth-log") {
     if (activeRole !== "founder") return;
@@ -2560,35 +2565,35 @@ async function uploadProductImage(oldProduct) {
 document.addEventListener("submit", async event => {
   const form = event.target;
   const data = new FormData(form);
-  if (form.id === "founder-mfa-form") {
+  if (form.id === "mfa-form") {
     event.preventDefault();
     if (founderMfaBusy) return;
     const code = String(data.get("code") || "").trim();
     if (!/^\d{6}$/.test(code)) {
-      renderFounderMfaScreen("أدخل رمزاً مكوّناً من ستة أرقام.");
+      renderMfaScreen("أدخل رمزاً مكوّناً من ستة أرقام.");
       return;
     }
     const factorId = founderMfaState?.factorId;
     if (!factorId) {
-      renderAuthError(new Error("عامل التحقق بخطوتين للمؤسس غير متاح. سجّل الدخول مجدداً."));
+      renderAuthError(new Error("عامل التحقق بخطوتين غير متاح. سجّل الدخول مجدداً."));
       return;
     }
 
     founderMfaBusy = true;
-    renderFounderMfaScreen("جارٍ التحقق من الرمز...", "success");
+    renderMfaScreen("جارٍ التحقق من الرمز...", "success");
     const challengeResult = await runRemote(
       supabaseClient.auth.mfa.challenge({ factorId }),
-      "تعذر بدء التحقق بخطوتين للمؤسس:"
+      "تعذر بدء التحقق بخطوتين:"
     );
     if (!challengeResult.ok) {
       founderMfaBusy = false;
-      renderFounderMfaScreen("يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.");
+      renderMfaScreen("يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.");
       return;
     }
     const challengeId = challengeResult.data?.id;
     if (!challengeId) {
       founderMfaBusy = false;
-      renderAuthError(new Error("تعذر إنشاء تحدي التحقق بخطوتين للمؤسس."));
+      renderAuthError(new Error("تعذر إنشاء تحدي التحقق بخطوتين."));
       return;
     }
     const verifyResult = await runRemote(
@@ -2597,18 +2602,18 @@ document.addEventListener("submit", async event => {
         challengeId,
         code
       }),
-      "تعذر التحقق من رمز المؤسس:"
+      "تعذر التحقق من الرمز:"
     );
     founderMfaBusy = false;
     if (!verifyResult.ok) {
-      renderFounderMfaScreen("الرمز غير صحيح أو انتهت صلاحيته. تحقق من تطبيق Authenticator وحاول مجدداً.");
+      renderMfaScreen("رمز التحقق غير صحيح أو انتهت صلاحيته. تحقق من تطبيق Authenticator وحاول مجدداً.");
       return;
     }
 
     founderMfaState = { mode: "challenge", factorId };
-    const sessionResult = await runRemote(supabaseClient.auth.getSession(), "تعذر استعادة جلسة المؤسس:");
+    const sessionResult = await runRemote(supabaseClient.auth.getSession(), "تعذر استعادة جلسة الحساب:");
     if (!sessionResult.ok || !sessionResult.data.session) {
-      renderFounderMfaScreen("يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.");
+      renderMfaScreen("يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.");
       return;
     }
     founderMfaState = null;
@@ -2661,27 +2666,6 @@ document.addEventListener("submit", async event => {
     if (sessionResult.ok && sessionResult.data.session) await activateSession(sessionResult.data.session);
   } else if (form.id === "auth-form") {
     event.preventDefault();
-    if (authMode === "founder") {
-      const founderEmail = String(data.get("email") || "").trim();
-      const founderPassword = String(data.get("password") || "");
-      const result = await runRemote(
-        supabaseClient.auth.signInWithPassword({ email: founderEmail, password: founderPassword }),
-        "تعذر تسجيل دخول المؤسس:"
-      );
-      if (!result.ok) return setAuthMessage("تعذر تسجيل الدخول. تحقق من بيانات الحساب.", "error");
-      if (result.data.session) {
-        const profileResult = await runRemote(
-          supabaseClient.from("profiles").select("role").eq("id", result.data.session.user.id).single(),
-          "تعذر التحقق من دور المؤسس:"
-        );
-        if (!profileResult.ok || profileResult.data.role !== "founder") {
-          await supabaseClient.auth.signOut();
-          return setAuthMessage("هذا الحساب غير مفعّل كمؤسس.", "error");
-        }
-        await activateSession(result.data.session);
-      }
-      return;
-    }
     const birthDate = authMode === "signup" ? String(data.get("birth_date") || "").trim() : "";
     if (authMode === "signup" && !isAtLeast15(birthDate)) {
       setAuthMessage("يجب أن يكون عمرك 15 عاماً على الأقل لإكمال التسجيل.", "error");
@@ -2701,12 +2685,18 @@ document.addEventListener("submit", async event => {
           setAuthMessage("أدخل الاسم الكامل لإنشاء الحساب.", "error");
           return;
         }
-        const options = authMode === "signup" ? { data: { display_name: displayName, birth_date: birthDate } } : undefined;
+        const options = {
+          shouldCreateUser: authMode === "signup",
+          ...(authMode === "signup" ? { data: { display_name: displayName, birth_date: birthDate } } : {})
+        };
         const result = await runRemote(
-          supabaseClient.auth.signInWithOtp({ phone, ...(options ? { options } : {}) }),
+          supabaseClient.auth.signInWithOtp({ phone, options }),
           "تعذر إرسال رمز التأكيد:"
         );
-        if (!result.ok) return;
+        if (!result.ok) {
+          setAuthMessage(result.error?.message || "تعذر إرسال رمز التأكيد. تحقق من إعدادات SMS وحاول مجدداً.");
+          return;
+        }
         authPendingPhone = phone;
         authPendingBirthDate = birthDate;
         authPendingDisplayName = displayName;
@@ -2724,7 +2714,10 @@ document.addEventListener("submit", async event => {
         supabaseClient.auth.verifyOtp({ phone: authPendingPhone, token: otp, type: "sms" }),
         "تعذر تأكيد رقم الهاتف:"
       );
-      if (!result.ok) return;
+      if (!result.ok) {
+        setAuthMessage(result.error?.message || "تعذر تأكيد رقم الهاتف. تحقق من الرمز وحاول مجدداً.");
+        return;
+      }
       authOtpSent = false;
       authPendingPhone = "";
       authPendingBirthDate = "";

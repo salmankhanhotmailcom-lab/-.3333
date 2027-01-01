@@ -1,4 +1,4 @@
-const CACHE_NAME = "aura-shell-v29";
+const CACHE_NAME = "aura-shell-v30";
 const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./supabase-config.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
