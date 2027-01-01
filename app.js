@@ -426,7 +426,15 @@ const copy = {
   "الدفع المتبقي نقداً عند الاستلام.": ["Kalan tutar kapıda nakit ödenir.", "The remaining balance is cash on delivery."],
   "يُخصم الرصيد الترويجي من الإجمالي، وتدفع الباقي نقداً عند الاستلام. قد يتغيّر المجموع إذا لم يتوفر منتج؛ سيتواصل المحل لتأكيد البديل.": ["Promosyon bakiyesi toplamdan düşülür; kalan tutarı kapıda nakit ödersiniz. Ürün yoksa toplam değişebilir; mağaza alternatif için sizinle iletişime geçer.", "Promotional credit is deducted from the total, and you pay the rest in cash on delivery. If an item is unavailable, the total may change and the store will contact you about a replacement."],
   "Credit applied to order": ["Siparişte promosyon bakiyesi kullanıldı", "Promotional credit applied to order"],
-  "Credit refunded after order cancellation": ["İptal edilen siparişin promosyon bakiyesi iade edildi", "Promotional credit refunded after order cancellation"]
+  "Credit refunded after order cancellation": ["İptal edilen siparişin promosyon bakiyesi iade edildi", "Promotional credit refunded after order cancellation"],
+  "تسجيل الدخول باستخدام Google": ["Google ile giriş yap", "Sign in with Google"],
+  "تاريخ الميلاد": ["Doğum tarihi", "Date of birth"],
+  "يجب أن يكون عمرك 15 عاماً على الأقل لإكمال التسجيل.": ["Kaydı tamamlamak için en az 15 yaşında olmalısınız.", "You must be at least 15 years old to complete registration."],
+  "أكمل بيانات حسابك": ["Hesap bilgilerinizi tamamlayın", "Complete your account"],
+  "أضف تاريخ ميلادك لإكمال التسجيل. يجب أن يكون عمرك 15 عاماً على الأقل.": ["Kaydı tamamlamak için doğum tarihinizi ekleyin. En az 15 yaşında olmalısınız.", "Add your date of birth to complete registration. You must be at least 15."],
+  "حفظ تاريخ الميلاد والمتابعة": ["Doğum tarihini kaydet ve devam et", "Save date of birth and continue"],
+  "تعذر حفظ تاريخ الميلاد. تحقق من إعداد قاعدة البيانات وحاول مجدداً.": ["Doğum tarihi kaydedilemedi. Veritabanı ayarlarını kontrol edip tekrar deneyin.", "Could not save your date of birth. Check the database setup and try again."],
+  "أدخل تاريخ ميلاد صالحاً.": ["Geçerli bir doğum tarihi girin.", "Enter a valid date of birth."]
 };
 const localeOptions = { ar: "ar-TR", tr: "tr-TR", en: "en-TR" };
 const copyKeys = Object.keys(copy).sort((a, b) => b.length - a.length);
@@ -591,6 +599,8 @@ let authMode = "login";
 let authMethod = "email";
 let authOtpSent = false;
 let authPendingPhone = "";
+let authPendingBirthDate = "";
+let authPendingDisplayName = "";
 let authMessage = null;
 let authMessageType = "error";
 let profileLoadingUserId = null;
@@ -1359,6 +1369,23 @@ function renderSetupScreen() {
   const sdkMissing = !window.supabase?.createClient;
   renderAuthFrame(`<article class="auth-card setup-card"><div class="auth-kicker">AURA · ${translateText("إعداد آمن للحسابات")}</div><h1>${translateText("اربط مشروع Supabase للمتابعة")}</h1><p>${translateText(sdkMissing ? "تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة." : "التسجيل محجوب حتى تجهّز ربط Supabase. لن نعرض بيانات المعاينة أو نسمح بتبديل الأدوار كبديل عن تسجيل الدخول.")}</p><ol class="auth-setup-list"><li>${translateText("أنشئ مشروعاً في Supabase، ثم نفّذ ملف") } <code>supabase/schema.sql</code> ${translateText("من SQL Editor.")}</li><li>${translateText("ضع Project URL ومفتاح publishable أو anon في") } <code>supabase-config.js</code>.</li><li>${translateText("أنشئ أول حساب، ثم امنحه founder من SQL Editor حسب تعليمات README.")}</li></ol><div class="auth-note">${translateText("لا تضع service_role key في المتصفح أو في ملفات الواجهة. الصلاحيات تعتمد على سياسات RLS في قاعدة البيانات.")}</div><p class="auth-switch"><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">${translateText("فتح لوحة Supabase")}</a></p></article>`);
 }
+function isAtLeast15(birthDateValue) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDateValue)) return false;
+  const [year, month, day] = birthDateValue.split("-").map(Number);
+  const birthDate = new Date(year, month - 1, day);
+  if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day) return false;
+  const today = new Date();
+  let age = today.getFullYear() - year;
+  if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age--;
+  return age >= 15;
+}
+function renderBirthDateScreen(errorMessage = "") {
+  const message = errorMessage
+    ? `<div class="auth-error" role="alert">${translateText(errorMessage)}</div>`
+    : "";
+  const accountLabel = currentUser?.email || currentUser?.phone || "";
+  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText("أكمل بيانات حسابك")}</h1><p>${translateText("أضف تاريخ ميلادك لإكمال التسجيل. يجب أن يكون عمرك 15 عاماً على الأقل.")}</p>${accountLabel ? `<p data-no-translate>${escapeHtml(accountLabel)}</p>` : ""}${message}<form id="birth-date-form" class="auth-form"><div class="field"><label for="auth-birth-date">${translateText("تاريخ الميلاد")}</label><input class="input" id="auth-birth-date" name="birth_date" type="date" required></div><button class="button" type="submit">${translateText("حفظ تاريخ الميلاد والمتابعة")}</button></form><div class="auth-switch"><button type="button" data-action="sign-out">${translateText("تسجيل الخروج")}</button></div></article>`);
+}
 function renderAuthScreen() {
   const signup = authMode === "signup";
   const founder = authMode === "founder";
@@ -1370,10 +1397,14 @@ function renderAuthScreen() {
     ? `<div class="field"><label for="auth-phone">${translateText("رقم الهاتف داخل تركيا")}</label><input class="input" id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+90 5xx xxx xx xx" required maxlength="18" ${authOtpSent ? "readonly" : ""} value="${escapeHtml(authPendingPhone)}"></div>`
     : `<div class="field"><label for="auth-email">${translateText("البريد الإلكتروني")}</label><input class="input" id="auth-email" name="email" type="email" autocomplete="email" required></div>`;
   const founderForm = `<form id="auth-form" class="auth-form"><div class="field"><label for="auth-email">${translateText("البريد الإلكتروني")}</label><input class="input" id="auth-email" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="12"></div><button class="button" type="submit">${translateText("دخول المؤسس")}</button></form>`;
+  const birthDateField = signup
+    ? `<div class="field"><label for="auth-birth-date">${translateText("تاريخ الميلاد")}</label><input class="input" id="auth-birth-date" name="birth_date" type="date" value="${escapeHtml(authPendingBirthDate)}" required ${authOtpSent ? "readonly" : ""}></div>`
+    : "";
   const phoneOtpField = authMethod === "phone" && authOtpSent
     ? `<div class="field"><label for="auth-otp">${translateText("رمز التأكيد المكوّن من ست أرقام")}</label><input class="input" id="auth-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div>`
     : "";
-  const accountForm = `<form id="auth-form" class="auth-form">${signup && authMethod === "email" ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" required maxlength="100"></div>` : ""}${signup && authMethod === "phone" ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" required maxlength="100"></div>` : ""}${identityField}${authMethod === "email" ? `<div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="8"></div>` : ""}${phoneOtpField}<button class="button" type="submit">${authMethod === "phone" ? translateText(authOtpSent ? "تأكيد وتسجيل الدخول" : "إرسال رمز التأكيد") : translateText(signup ? "إنشاء حساب زبون" : "تسجيل الدخول")}</button>${authMethod === "phone" && authOtpSent ? `<button class="button secondary" type="button" data-action="auth-resend-phone">${translateText("إعادة إرسال الرمز")}</button>` : ""}</form>`;
+  const googleButton = founder ? "" : `<button type="button" class="button secondary google-auth-button" data-action="auth-google"><span aria-hidden="true">G</span>${translateText("تسجيل الدخول باستخدام Google")}</button>`;
+  const accountForm = `<form id="auth-form" class="auth-form">${signup ? `<div class="field"><label for="auth-name">${translateText("الاسم الكامل")}</label><input class="input" id="auth-name" name="name" autocomplete="name" value="${escapeHtml(authPendingDisplayName)}" ${authOtpSent ? "readonly" : ""} required maxlength="100"></div>${birthDateField}` : ""}${identityField}${authMethod === "email" ? `<div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="8"></div>` : ""}${phoneOtpField}<button class="button" type="submit">${authMethod === "phone" ? translateText(authOtpSent ? "تأكيد وتسجيل الدخول" : "إرسال رمز التأكيد") : translateText(signup ? "إنشاء حساب زبون" : "تسجيل الدخول")}</button>${authMethod === "phone" && authOtpSent ? `<button class="button secondary" type="button" data-action="auth-resend-phone">${translateText("إعادة إرسال الرمز")}</button>` : ""}</form>${googleButton}`;
   renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(founder ? "دخول المؤسس" : signup ? "أنشئ حسابك" : "أهلاً بعودتك")}</h1><p>${translateText(founder ? "أدخل رمز المؤسس المخصص للدخول إلى لوحة الإدارة." : signup ? "سجّل كزبون للطلب من محلات حارتك. حسابات البائعين والسائقين تحتاج موافقة المؤسس." : "سجّل دخولك كزبون أو بائع أو سائق لمتابعة حسابك وطلباتك.")}</p>${tabs}${message}${founder ? founderForm : accountForm}<div class="auth-switch">${founder ? `<button type="button" data-action="auth-mode" data-mode="login">${translateText("العودة لتسجيل المستخدمين")}</button>` : `${translateText(signup ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟")} <button type="button" data-action="auth-mode" data-mode="${signup ? "login" : "signup"}">${translateText(signup ? "تسجيل الدخول" : "إنشاء حساب زبون")}</button>`}</div>${founder ? "" : `<div class="auth-switch"><button type="button" data-action="auth-mode" data-mode="founder">${translateText("دخول المؤسس برمز خاص")}</button></div>`}<div class="auth-note">${translateText("لا يمكن إنشاء حساب مؤسس من التسجيل العام. يحدد دور الحساب الخادم وليس المتصفح.")}</div></article>`);
 }
 function renderAuthError(error) {
@@ -1523,12 +1554,17 @@ async function activateSession(session) {
   try {
     currentUser = session.user;
     const { data: profile, error } = await supabaseClient.from("profiles")
-      .select("id,display_name,role,status")
+      .select("id,display_name,role,status,email,google_id,avatar_url,birth_date")
       .eq("id", userId)
       .single();
     if (error) throw error;
     if (!roleProfiles[profile.role]) throw new Error("دور الحساب غير معروف. راجع سجل profiles في Supabase.");
     if (profile.status !== "active") throw new Error("الحساب موقوف حالياً. تواصل مع إدارة المنصة.");
+    if (!profile.birth_date) {
+      currentProfile = null;
+      renderBirthDateScreen();
+      return;
+    }
     currentProfile = profile;
     activeRole = profile.role;
     activeView = roleProfiles[activeRole].home;
@@ -1554,6 +1590,8 @@ function clearAuthenticatedSession() {
   nearbyConsent = false;
   authOtpSent = false;
   authPendingPhone = "";
+  authPendingBirthDate = "";
+  authPendingDisplayName = "";
   currentUser = null;
   currentProfile = null;
   currentDriver = null;
@@ -1996,6 +2034,8 @@ document.addEventListener("click", async event => {
     authMessage = null;
     authOtpSent = false;
     authPendingPhone = "";
+    authPendingBirthDate = "";
+    authPendingDisplayName = "";
     renderAuthScreen();
   }
   else if (action === "auth-method") {
@@ -2003,7 +2043,19 @@ document.addEventListener("click", async event => {
     authMessage = null;
     authOtpSent = false;
     authPendingPhone = "";
+    authPendingBirthDate = "";
+    authPendingDisplayName = "";
     renderAuthScreen();
+  }
+  else if (action === "auth-google") {
+    const result = await runRemote(
+      supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: "https://aura-market-j8fs.onrender.com" }
+      }),
+      "تعذر بدء تسجيل الدخول عبر Google:"
+    );
+    if (!result.ok) setAuthMessage(result.error?.message || "تعذر بدء تسجيل الدخول عبر Google.", "error");
   }
   else if (action === "auth-resend-phone") {
     if (!authPendingPhone) return;
@@ -2318,7 +2370,24 @@ async function uploadProductImage(oldProduct) {
 document.addEventListener("submit", async event => {
   const form = event.target;
   const data = new FormData(form);
-  if (form.id === "auth-form") {
+  if (form.id === "birth-date-form") {
+    event.preventDefault();
+    const birthDate = String(data.get("birth_date") || "").trim();
+    if (!isAtLeast15(birthDate)) {
+      renderBirthDateScreen("يجب أن يكون عمرك 15 عاماً على الأقل لإكمال التسجيل.");
+      return;
+    }
+    const result = await runRemote(
+      supabaseClient.rpc("complete_profile_birth_date", { p_birth_date: birthDate }),
+      "تعذر حفظ تاريخ الميلاد:"
+    );
+    if (!result.ok) {
+      renderBirthDateScreen("تعذر حفظ تاريخ الميلاد. تحقق من إعداد قاعدة البيانات وحاول مجدداً.");
+      return;
+    }
+    const sessionResult = await runRemote(supabaseClient.auth.getSession(), "تعذر استعادة جلسة الحساب:");
+    if (sessionResult.ok && sessionResult.data.session) await activateSession(sessionResult.data.session);
+  } else if (form.id === "auth-form") {
     event.preventDefault();
     if (authMode === "founder") {
       const founderEmail = String(data.get("email") || "").trim();
@@ -2341,6 +2410,11 @@ document.addEventListener("submit", async event => {
       }
       return;
     }
+    const birthDate = authMode === "signup" ? String(data.get("birth_date") || "").trim() : "";
+    if (authMode === "signup" && !isAtLeast15(birthDate)) {
+      setAuthMessage("يجب أن يكون عمرك 15 عاماً على الأقل لإكمال التسجيل.", "error");
+      return;
+    }
     const email = String(data.get("email") || "").trim();
     const phone = normalizeTurkeyPhone(data.get("phone"));
     const password = String(data.get("password"));
@@ -2355,13 +2429,15 @@ document.addEventListener("submit", async event => {
           setAuthMessage("أدخل الاسم الكامل لإنشاء الحساب.", "error");
           return;
         }
-        const options = authMode === "signup" ? { data: { display_name: displayName } } : undefined;
+        const options = authMode === "signup" ? { data: { display_name: displayName, birth_date: birthDate } } : undefined;
         const result = await runRemote(
           supabaseClient.auth.signInWithOtp({ phone, ...(options ? { options } : {}) }),
           "تعذر إرسال رمز التأكيد:"
         );
         if (!result.ok) return;
         authPendingPhone = phone;
+        authPendingBirthDate = birthDate;
+        authPendingDisplayName = displayName;
         authOtpSent = true;
         setAuthMessage("أُرسل رمز مكوّن من ست أرقام إلى رقم هاتفك.", "success");
         renderAuthScreen();
@@ -2379,6 +2455,8 @@ document.addEventListener("submit", async event => {
       if (!result.ok) return;
       authOtpSent = false;
       authPendingPhone = "";
+      authPendingBirthDate = "";
+      authPendingDisplayName = "";
       if (result.data.session) await activateSession(result.data.session);
       else setAuthMessage("تم تأكيد الرقم، ثم سجّل الدخول مجدداً.", "success");
       return;
@@ -2388,7 +2466,10 @@ document.addEventListener("submit", async event => {
         ...(authMethod === "phone" ? { phone } : { email }),
         password,
         options: {
-          data: { display_name: String(data.get("name")).trim() },
+          data: {
+            display_name: String(data.get("name")).trim(),
+            birth_date: birthDate
+          },
           emailRedirectTo: window.location.origin
         }
       }), "تعذر إنشاء الحساب:")

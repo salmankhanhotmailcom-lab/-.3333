@@ -3,10 +3,19 @@ create extension if not exists pgcrypto;
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default '',
+  email text,
+  google_id text,
+  avatar_url text,
+  birth_date date,
   role text not null default 'customer' check (role in ('customer', 'seller', 'founder', 'driver')),
   status text not null default 'active' check (status in ('active', 'suspended')),
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists google_id text;
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists birth_date date;
 
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check
@@ -34,7 +43,9 @@ set search_path = ''
 as $$
   select role
   from public.profiles
-  where id = (select auth.uid()) and status = 'active'
+  where id = (select auth.uid())
+    and status = 'active'
+    and birth_date <= (current_date - interval '15 years')::date
 $$;
 
 create or replace function public.is_founder()
@@ -67,12 +78,27 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_provider text := coalesce(new.raw_app_meta_data ->> 'provider', '');
+  v_birth_date date;
 begin
   if new.phone is not null and (new.phone !~ '^\+905[0-9]{9}$') then
     raise exception 'Only Turkish mobile phone numbers are allowed.';
   end if;
-  insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  if v_provider <> 'google' then
+    v_birth_date := nullif(new.raw_user_meta_data ->> 'birth_date', '')::date;
+    if v_birth_date is null then
+      raise exception 'A birth date is required to create an account.';
+    end if;
+    if v_birth_date > (current_date - interval '15 years')::date then
+      raise exception 'You must be at least 15 years old to create an account.';
+    end if;
+  end if;
+  insert into public.profiles (id, display_name, birth_date)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', ''), v_birth_date)
+  on conflict (id) do update
+  set display_name = coalesce(nullif(excluded.display_name, ''), public.profiles.display_name),
+      birth_date = coalesce(public.profiles.birth_date, excluded.birth_date);
   return new;
 end;
 $$;
@@ -81,6 +107,80 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+create or replace function public.sync_auth_user_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_provider text := coalesce(new.raw_app_meta_data ->> 'provider', '');
+  v_display_name text := coalesce(
+    nullif(new.raw_user_meta_data ->> 'full_name', ''),
+    nullif(new.raw_user_meta_data ->> 'name', ''),
+    nullif(new.raw_user_meta_data ->> 'display_name', '')
+  );
+  v_google_id text;
+  v_avatar_url text;
+begin
+  if v_provider = 'google' then
+    v_google_id := coalesce(
+      nullif(new.raw_user_meta_data ->> 'sub', ''),
+      nullif(new.raw_user_meta_data ->> 'provider_id', '')
+    );
+    v_avatar_url := coalesce(
+      nullif(new.raw_user_meta_data ->> 'avatar_url', ''),
+      nullif(new.raw_user_meta_data ->> 'picture', '')
+    );
+  end if;
+
+  insert into public.profiles (id, display_name, email, google_id, avatar_url)
+  values (new.id, coalesce(v_display_name, ''), nullif(new.email, ''), v_google_id, v_avatar_url)
+  on conflict (id) do update
+  set display_name = coalesce(nullif(excluded.display_name, ''), public.profiles.display_name),
+      email = coalesce(excluded.email, public.profiles.email),
+      google_id = coalesce(excluded.google_id, public.profiles.google_id),
+      avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url);
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_profile_sync on auth.users;
+create trigger on_auth_user_profile_sync
+  after insert or update of email, raw_user_meta_data, raw_app_meta_data on auth.users
+  for each row execute function public.sync_auth_user_profile();
+
+create or replace function public.complete_profile_birth_date(p_birth_date date)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication is required.';
+  end if;
+  if p_birth_date is null or p_birth_date > current_date then
+    raise exception 'Enter a valid birth date.';
+  end if;
+  if p_birth_date > (current_date - interval '15 years')::date then
+    raise exception 'You must be at least 15 years old to complete registration.';
+  end if;
+
+  update public.profiles
+  set birth_date = p_birth_date
+  where id = v_user_id and (birth_date is null or birth_date = p_birth_date);
+  if not found then
+    if exists (select 1 from public.profiles where id = v_user_id) then
+      raise exception 'The birth date cannot be changed after registration.';
+    end if;
+    raise exception 'The account profile does not exist.';
+  end if;
+end;
+$$;
 
 create or replace function public.handle_auth_activity()
 returns trigger
@@ -1333,8 +1433,11 @@ revoke all on function public.founder_record_driver_event(uuid, text, uuid, nume
 revoke all on function public.founder_update_settings(text, numeric, numeric) from public, anon;
 revoke all on function public.founder_order_addresses() from public, anon;
 revoke all on function public.sync_order_tracking_update() from public, anon, authenticated;
+revoke all on function public.sync_auth_user_profile() from public, anon, authenticated;
+revoke all on function public.complete_profile_birth_date(date) from public, anon;
 
 grant execute on function public.current_app_role() to authenticated;
+grant execute on function public.complete_profile_birth_date(date) to authenticated;
 grant execute on function public.is_founder() to authenticated;
 grant execute on function public.current_driver_id() to authenticated;
 grant execute on function public.owns_store(uuid) to authenticated;
