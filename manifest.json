@@ -1,0 +1,19 @@
+{
+  "name": "AURA | سوق الحي",
+  "short_name": "AURA",
+  "description": "سوق محلي يجمع محلات الحي بطلب واحد وتوصيل محلي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f4",
+  "theme_color": "#174f3a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

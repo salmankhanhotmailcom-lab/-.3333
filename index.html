@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#174f3a">
+    <meta name="description" content="سوق محلي يجمع محلات الحي بطلب واحد وتوصيل محلي">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="styles.css">
+    <title>AURA | سوق الحي</title>
+  </head>
+  <body>
+    <div id="auth-root"></div>
+    <div id="app-shell" class="app-shell" hidden>
+      <aside class="sidebar">
+        <a class="brand" href="#" data-view="overview" aria-label="AURA - الصفحة الرئيسية">
+          <span class="brand-mark">A</span>
+          <span><strong>AURA</strong><small>سوق الحي، أقرب إليك</small></span>
+        </a>
+        <div class="side-label">القائمة الرئيسية</div>
+        <nav class="main-nav" aria-label="القائمة الرئيسية"></nav>
+        <div class="sidebar-note">
+          <span class="note-icon">✦</span>
+          <strong id="sidebar-note-title">من محلات حارتك</strong>
+          <p id="sidebar-note-copy">اطلب من أكثر من محل، ودع سائقنا يجمعها لك.</p>
+          <button id="sidebar-note-action" class="text-button" data-view="market">ابدأ التسوّق <span>←</span></button>
+        </div>
+        <div class="profile">
+          <span class="avatar">م</span>
+          <span><strong id="profile-name">زبون تجريبي</strong><small id="profile-role">واجهة التسوق</small></span>
+          <span class="profile-dots">•••</span>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">A</span><strong>AURA</strong></div>
+          <div class="breadcrumb"><span>الرئيسية</span><span class="crumb-separator">/</span><strong id="page-name">نظرة عامة</strong></div>
+          <div class="topbar-actions">
+            <span class="service-area"><span class="status-dot"></span><span id="area-label">مرعش · خدمتك قريبة</span></span>
+            <label class="language-control">
+              <span class="sr-only">لغة التطبيق</span>
+              <select id="language-select" class="language-select" aria-label="لغة التطبيق">
+                <option value="ar">العربية</option>
+                <option value="tr">Türkçe</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="تغيير المظهر" title="تغيير المظهر">☾</button>
+            <button id="cart-shortcut" class="icon-button cart-shortcut" data-action="open-cart" aria-label="السلة">▣<span id="cart-badge" class="cart-badge">0</span></button>
+            <button class="icon-button account-button" data-action="account-menu" aria-label="الحساب" title="الحساب">●</button>
+            <span class="top-avatar">م</span>
+          </div>
+        </header>
+        <main id="app" tabindex="-1"></main>
+      </div>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script src="supabase-config.js" defer></script>
+    <script src="app.js" defer></script>
+  </body>
+</html>
