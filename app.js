@@ -434,6 +434,9 @@ const copy = {
   "Credit applied to order": ["Siparişte promosyon bakiyesi kullanıldı", "Promotional credit applied to order"],
   "Credit refunded after order cancellation": ["İptal edilen siparişin promosyon bakiyesi iade edildi", "Promotional credit refunded after order cancellation"],
   "تسجيل الدخول باستخدام Google": ["Google ile giriş yap", "Sign in with Google"],
+  "تعذّر تسجيل الدخول بالهاتف. تأكد من تفعيل Phone وربط مزوّد SMS في Supabase؛ وإن كان الرقم جديداً فاختر إنشاء حساب. استخدم البريد الإلكتروني أو Google مؤقتاً.": ["Telefonla giriş başarısız. Supabase'te Phone'un etkin ve bir SMS sağlayıcısının bağlı olduğunu kontrol edin; numara yeniyse hesap oluşturmayı seçin. Şimdilik e-posta veya Google kullanın.", "Phone sign-in failed. Check that Phone is enabled and an SMS provider is connected in Supabase; if this is a new number, choose Create account. Use email or Google for now."],
+  "تحقق من بريدك الإلكتروني عبر رسالة التأكيد قبل تسجيل الدخول.": ["Giriş yapmadan önce onay e-postasındaki bağlantıyı açın.", "Confirm your email using the message sent to your inbox before signing in."],
+  "البريد الإلكتروني أو كلمة المرور غير صحيحة.": ["E-posta adresi veya parola yanlış.", "The email or password is incorrect."],
   "تأكيد إضافي للحساب": ["Ek hesap doğrulaması", "Additional account verification"],
   "إعداد التحقق بخطوتين": ["İki aşamalı doğrulamayı ayarlayın", "Set up two-step verification"],
   "رمز QR لإعداد Authenticator": ["Authenticator kurulumu için QR kodu", "Authenticator setup QR code"],
@@ -1462,7 +1465,7 @@ function renderInstallButton() {
 function renderAuthScreen() {
   const signup = authMode === "signup";
   const message = authMessage
-    ? `<div class="auth-${authMessageType}" role="${authMessageType === "error" ? "alert" : "status"}">${escapeHtml(authMessage)}</div>`
+    ? `<div class="auth-${authMessageType}" role="${authMessageType === "error" ? "alert" : "status"}">${escapeHtml(translateText(authMessage))}</div>`
     : "";
   const tabs = `<div class="auth-method-tabs"><button type="button" class="${authMethod === "email" ? "active" : ""}" data-action="auth-method" data-method="email">${translateText("البريد الإلكتروني")}</button><button type="button" class="${authMethod === "phone" ? "active" : ""}" data-action="auth-method" data-method="phone">${translateText("رقم الهاتف")}</button></div>`;
   const identityField = authMethod === "phone"
@@ -1529,7 +1532,8 @@ async function sendGoogleEmailOtp() {
   renderGoogleEmailOtpScreen("يتم إرسال رمز التحقق...", "success");
   const result = await runRemote(
     supabaseClient.functions.invoke("google-email-otp", { body: { action: "send" } }),
-    "تعذر إرسال رمز Google:"
+    "تعذر إرسال رمز Google:",
+    { notifyUser: false }
   );
   googleEmailOtpBusy = false;
   if (!result.ok) {
@@ -1807,6 +1811,22 @@ async function initializeAuthentication() {
   } else {
     renderAuthScreen();
   }
+}
+function authErrorMessage(error, fallback) {
+  const message = String(error?.message || "").trim();
+  const normalized = message.toLowerCase();
+  if (normalized.includes("signups not allowed for otp")
+    || normalized.includes("phone provider is disabled")
+    || normalized.includes("phone provider is not enabled")) {
+    return "تعذّر تسجيل الدخول بالهاتف. تأكد من تفعيل Phone وربط مزوّد SMS في Supabase؛ وإن كان الرقم جديداً فاختر إنشاء حساب. استخدم البريد الإلكتروني أو Google مؤقتاً.";
+  }
+  if (normalized.includes("email not confirmed")) {
+    return "تحقق من بريدك الإلكتروني عبر رسالة التأكيد قبل تسجيل الدخول.";
+  }
+  if (normalized.includes("invalid login credentials")) {
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  }
+  return message || fallback;
 }
 function setAuthMessage(message, type = "error") {
   authMessage = message;
@@ -2094,13 +2114,14 @@ async function reloadRemoteState() {
     return false;
   }
 }
-async function runRemote(query, context) {
+async function runRemote(query, context, { notifyUser = true } = {}) {
   try {
     const result = await query;
     if (result.error) throw result.error;
     return { ok: true, data: result.data };
   } catch (error) {
-    reportBackendError(error, context);
+    if (notifyUser) reportBackendError(error, context);
+    else console.error(context, error);
     return { ok: false, data: null, error };
   }
 }
@@ -2226,9 +2247,10 @@ document.addEventListener("click", async event => {
         provider: "google",
         options: { redirectTo: "https://aura-market-j8fs.onrender.com" }
       }),
-      "تعذر بدء تسجيل الدخول عبر Google:"
+      "تعذر بدء تسجيل الدخول عبر Google:",
+      { notifyUser: false }
     );
-    if (!result.ok) setAuthMessage(result.error?.message || "تعذر بدء تسجيل الدخول عبر Google.", "error");
+    if (!result.ok) setAuthMessage(authErrorMessage(result.error, "تعذر بدء تسجيل الدخول عبر Google."), "error");
   }
   else if (action === "google-email-otp-send") {
     await sendGoogleEmailOtp();
@@ -2255,10 +2277,11 @@ document.addEventListener("click", async event => {
     if (!authPendingPhone) return;
     const result = await runRemote(
       supabaseClient.auth.signInWithOtp({ phone: authPendingPhone, options: { shouldCreateUser: false } }),
-      "تعذر إعادة إرسال رمز الهاتف:"
+      "تعذر إعادة إرسال رمز الهاتف:",
+      { notifyUser: false }
     );
     if (result.ok) setAuthMessage("أُرسل رمز تأكيد جديد إلى رقمك.", "success");
-    else setAuthMessage(result.error?.message || "تعذر إعادة إرسال رمز الهاتف. تحقق من إعدادات SMS وحاول مجدداً.");
+    else setAuthMessage(authErrorMessage(result.error, "تعذر إعادة إرسال رمز الهاتف. تحقق من إعدادات SMS وحاول مجدداً."));
   }
   else if (action === "export-auth-log") {
     if (activeRole !== "founder") return;
@@ -2691,10 +2714,11 @@ document.addEventListener("submit", async event => {
         };
         const result = await runRemote(
           supabaseClient.auth.signInWithOtp({ phone, options }),
-          "تعذر إرسال رمز التأكيد:"
+          "تعذر إرسال رمز التأكيد:",
+          { notifyUser: false }
         );
         if (!result.ok) {
-          setAuthMessage(result.error?.message || "تعذر إرسال رمز التأكيد. تحقق من إعدادات SMS وحاول مجدداً.");
+          setAuthMessage(authErrorMessage(result.error, "تعذر إرسال رمز التأكيد. تحقق من إعدادات SMS وحاول مجدداً."));
           return;
         }
         authPendingPhone = phone;
@@ -2712,10 +2736,11 @@ document.addEventListener("submit", async event => {
       }
       const result = await runRemote(
         supabaseClient.auth.verifyOtp({ phone: authPendingPhone, token: otp, type: "sms" }),
-        "تعذر تأكيد رقم الهاتف:"
+        "تعذر تأكيد رقم الهاتف:",
+        { notifyUser: false }
       );
       if (!result.ok) {
-        setAuthMessage(result.error?.message || "تعذر تأكيد رقم الهاتف. تحقق من الرمز وحاول مجدداً.");
+        setAuthMessage(authErrorMessage(result.error, "تعذر تأكيد رقم الهاتف. تحقق من الرمز وحاول مجدداً."));
         return;
       }
       authOtpSent = false;
@@ -2737,12 +2762,12 @@ document.addEventListener("submit", async event => {
           },
           emailRedirectTo: window.location.origin
         }
-      }), "تعذر إنشاء الحساب:")
+      }), "تعذر إنشاء الحساب:", { notifyUser: false })
       : await runRemote(supabaseClient.auth.signInWithPassword(
         authMethod === "phone" ? { phone, password } : { email, password }
-      ), "تعذر تسجيل الدخول:");
+      ), "تعذر تسجيل الدخول:", { notifyUser: false });
     if (!result.ok) {
-      setAuthMessage(result.error?.message || "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.");
+      setAuthMessage(authErrorMessage(result.error, "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً."));
       return;
     }
     if (result.data.session) await activateSession(result.data.session);
