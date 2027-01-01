@@ -80,6 +80,7 @@ as $$
         and lower(p.google_email_verified_email) = lower(p.email)
       )
     )
+    and (p.role <> 'founder' or (auth.jwt() ->> 'aal') = 'aal2')
 $$;
 
 create or replace function public.is_founder()

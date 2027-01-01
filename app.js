@@ -430,6 +430,18 @@ const copy = {
   "تسجيل الدخول باستخدام Google": ["Google ile giriş yap", "Sign in with Google"],
   "دخول المؤسس الآمن": ["Güvenli kurucu girişi", "Secure founder sign-in"],
   "أدخل البريد الإلكتروني وكلمة المرور لحساب المؤسس للدخول إلى لوحة الإدارة.": ["Yönetim paneline girmek için kurucu hesabınızın e-posta adresini ve parolasını girin.", "Enter the founder account email and password to access the admin panel."],
+  "إعداد التحقق بخطوتين للمؤسس": ["Kurucu için iki aşamalı doğrulamayı ayarlayın", "Set up founder two-step verification"],
+  "رمز QR لإعداد Authenticator": ["Authenticator kurulumu için QR kodu", "Authenticator setup QR code"],
+  "امسح رمز QR بتطبيق Authenticator، ثم أدخل الرمز المكوّن من ستة أرقام.": ["QR kodunu bir kimlik doğrulayıcı uygulamayla tarayın, ardından altı haneli kodu girin.", "Scan the QR code with an authenticator app, then enter the six-digit code."],
+  "أدخل الرمز الحالي من تطبيق Authenticator لإكمال دخول المؤسس.": ["Kurucu girişini tamamlamak için kimlik doğrulayıcı uygulamanızdaki güncel kodu girin.", "Enter the current code from your authenticator app to finish founder sign-in."],
+  "المفتاح اليدوي لإعداد Authenticator": ["Authenticator kurulumu için manuel anahtar", "Manual authenticator setup key"],
+  "رمز Authenticator المكوّن من ستة أرقام": ["Altı haneli Authenticator kodu", "Six-digit authenticator code"],
+  "تأكيد الرمز والمتابعة": ["Kodu doğrula ve devam et", "Verify code and continue"],
+  "الرمز غير صحيح أو انتهت صلاحيته. تحقق من تطبيق Authenticator وحاول مجدداً.": ["Kod yanlış veya süresi dolmuş. Authenticator uygulamanızı kontrol edip tekrar deneyin.", "The code is incorrect or expired. Check your authenticator app and try again."],
+  "تعذر بدء التحقق بخطوتين. تحقق من الاتصال وحاول مجدداً.": ["İki aşamalı doğrulama başlatılamadı. Bağlantınızı kontrol edip tekrar deneyin.", "Could not start two-step verification. Check your connection and try again."],
+  "تعذر عرض رمز QR. أدخل المفتاح اليدوي في تطبيق Authenticator.": ["QR kodu gösterilemiyor. Manuel anahtarı Authenticator uygulamanıza girin.", "Could not display the QR code. Enter the manual key in your authenticator app."],
+  "يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.": ["Şu anda doğrulanamıyor. Saati ve internet bağlantınızı kontrol edip tekrar deneyin.", "Could not verify right now. Check your device time and internet connection, then try again."],
+  "جارٍ التحقق من الرمز...": ["Kod doğrulanıyor...", "Verifying code..."],
   "تاريخ الميلاد": ["Doğum tarihi", "Date of birth"],
   "يجب أن يكون عمرك 15 عاماً على الأقل لإكمال التسجيل.": ["Kaydı tamamlamak için en az 15 yaşında olmalısınız.", "You must be at least 15 years old to complete registration."],
   "أكمل بيانات حسابك": ["Hesap bilgilerinizi tamamlayın", "Complete your account"],
@@ -626,6 +638,8 @@ let authPendingBirthDate = "";
 let authPendingDisplayName = "";
 let deferredInstallPrompt = null;
 let googleEmailOtpBusy = false;
+let founderMfaBusy = false;
+let founderMfaState = null;
 let authMessage = null;
 let authMessageType = "error";
 let profileLoadingUserId = null;
@@ -1418,6 +1432,20 @@ function renderGoogleEmailOtpScreen(messageText = "", messageType = "error") {
   const email = currentUser?.email || "";
   renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText("تأكيد بريد Google")}</h1><p>${translateText("اطلب رمز التحقق من الزر أدناه، ثم أدخله لإكمال تسجيل الدخول.")}</p><p data-no-translate>${escapeHtml(email)}</p>${message}<form id="google-email-otp-form" class="auth-form"><div class="field"><label for="google-email-otp">${translateText("رمز البريد المكوّن من ستة أرقام")}</label><input class="input" id="google-email-otp" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit" ${googleEmailOtpBusy ? "disabled" : ""}>${translateText("تأكيد البريد والمتابعة")}</button></form><button class="button secondary google-email-otp-send" type="button" data-action="google-email-otp-send" ${googleEmailOtpBusy ? "disabled" : ""}>${translateText("إرسال أو إعادة إرسال الرمز")}</button><div class="auth-switch"><button type="button" data-action="sign-out">${translateText("تسجيل الخروج")}</button></div></article>`);
 }
+function renderFounderMfaScreen(messageText = "", messageType = "error") {
+  const enrolling = founderMfaState?.mode === "enroll";
+  const message = messageText
+    ? `<div class="auth-${messageType}" role="${messageType === "error" ? "alert" : "status"}">${translateText(messageText)}</div>`
+    : "";
+  const qrCode = founderMfaState?.qrCode;
+  const safeQrCode = typeof qrCode === "string" && /^data:image\/svg\+xml(?:;|,)/i.test(qrCode)
+    ? `<img class="founder-mfa-qr" src="${escapeHtml(qrCode)}" alt="${translateText("رمز QR لإعداد Authenticator")}">`
+    : "";
+  const setupInstructions = enrolling
+    ? `<p>${translateText("امسح رمز QR بتطبيق Authenticator، ثم أدخل الرمز المكوّن من ستة أرقام.")}</p>${safeQrCode || `<div class="auth-note">${translateText("تعذر عرض رمز QR. أدخل المفتاح اليدوي في تطبيق Authenticator.")}</div>`}<div class="field"><label>${translateText("المفتاح اليدوي لإعداد Authenticator")}</label><code class="founder-mfa-secret" data-no-translate>${escapeHtml(founderMfaState.secret || "")}</code></div>`
+    : `<p>${translateText("أدخل الرمز الحالي من تطبيق Authenticator لإكمال دخول المؤسس.")}</p>`;
+  renderAuthFrame(`<article class="auth-card"><div class="auth-kicker">AURA · ${translateText("سوق الحي")}</div><h1>${translateText(enrolling ? "إعداد التحقق بخطوتين للمؤسس" : "دخول المؤسس")}</h1>${setupInstructions}${message}<form id="founder-mfa-form" class="auth-form"><div class="field"><label for="founder-mfa-code">${translateText("رمز Authenticator المكوّن من ستة أرقام")}</label><input class="input" id="founder-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit" ${founderMfaBusy ? "disabled" : ""}>${translateText("تأكيد الرمز والمتابعة")}</button></form><div class="auth-switch"><button type="button" data-action="sign-out" ${founderMfaBusy ? "disabled" : ""}>${translateText("تسجيل الخروج")}</button></div></article>`);
+}
 function isPwaInstalled() {
   return Boolean(window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true);
 }
@@ -1613,10 +1641,61 @@ async function loadRemoteState() {
     .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
   if (!state.stores.some(store => store.id === selectedStoreId)) selectedStoreId = state.stores[0]?.id || "";
 }
+async function prepareFounderMfa() {
+  const assuranceResult = await runRemote(
+    supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel(),
+    "تعذر التحقق من مستوى حماية المؤسس:"
+  );
+  if (!assuranceResult.ok) throw assuranceResult.error;
+  if (assuranceResult.data?.currentLevel === "aal2" && assuranceResult.data?.nextLevel === "aal2") {
+    founderMfaState = null;
+    return true;
+  }
+
+  const factorsResult = await runRemote(
+    supabaseClient.auth.mfa.listFactors(),
+    "تعذر تحميل عوامل التحقق للمؤسس:"
+  );
+  if (!factorsResult.ok) throw factorsResult.error;
+  const totpFactors = Array.isArray(factorsResult.data?.totp) ? factorsResult.data.totp : [];
+  const verifiedFactor = totpFactors.find(factor => factor.status === "verified");
+  if (verifiedFactor) {
+    founderMfaState = { mode: "challenge", factorId: verifiedFactor.id };
+    renderFounderMfaScreen();
+    return false;
+  }
+
+  const unverifiedFactor = totpFactors.find(factor => factor.status === "unverified");
+  if (unverifiedFactor) {
+    const removeResult = await runRemote(
+      supabaseClient.auth.mfa.unenroll({ factorId: unverifiedFactor.id }),
+      "تعذر إعادة تهيئة التحقق بخطوتين للمؤسس:"
+    );
+    if (!removeResult.ok) throw removeResult.error;
+  }
+
+  const enrollmentResult = await runRemote(
+    supabaseClient.auth.mfa.enroll({ factorType: "totp", friendlyName: "AURA Founder" }),
+    "تعذر إعداد التحقق بخطوتين للمؤسس:"
+  );
+  if (!enrollmentResult.ok) throw enrollmentResult.error;
+  const factorId = enrollmentResult.data?.id;
+  const totp = enrollmentResult.data?.totp;
+  if (!factorId || !totp?.secret) throw new Error("تعذر إنشاء عامل Authenticator للمؤسس.");
+  founderMfaState = {
+    mode: "enroll",
+    factorId,
+    qrCode: totp.qr_code || "",
+    secret: totp.secret
+  };
+  renderFounderMfaScreen();
+  return false;
+}
 async function activateSession(session) {
   const userId = session?.user?.id;
   if (!userId || profileLoadingUserId === userId) return;
   if (currentUser?.id === userId && currentProfile) return;
+  if (currentUser?.id !== userId) founderMfaState = null;
   profileLoadingUserId = userId;
   try {
     currentUser = session.user;
@@ -1647,6 +1726,11 @@ async function activateSession(session) {
       renderGoogleEmailOtpScreen();
       return;
     }
+    if (profile.role === "founder") {
+      currentProfile = null;
+      const mfaReady = await prepareFounderMfa();
+      if (!mfaReady) return;
+    }
     currentProfile = profile;
     activeRole = profile.role;
     activeView = roleProfiles[activeRole].home;
@@ -1675,6 +1759,8 @@ function clearAuthenticatedSession() {
   authPendingBirthDate = "";
   authPendingDisplayName = "";
   googleEmailOtpBusy = false;
+  founderMfaBusy = false;
+  founderMfaState = null;
   currentUser = null;
   currentProfile = null;
   currentDriver = null;
@@ -2474,7 +2560,60 @@ async function uploadProductImage(oldProduct) {
 document.addEventListener("submit", async event => {
   const form = event.target;
   const data = new FormData(form);
-  if (form.id === "google-email-otp-form") {
+  if (form.id === "founder-mfa-form") {
+    event.preventDefault();
+    if (founderMfaBusy) return;
+    const code = String(data.get("code") || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      renderFounderMfaScreen("أدخل رمزاً مكوّناً من ستة أرقام.");
+      return;
+    }
+    const factorId = founderMfaState?.factorId;
+    if (!factorId) {
+      renderAuthError(new Error("عامل التحقق بخطوتين للمؤسس غير متاح. سجّل الدخول مجدداً."));
+      return;
+    }
+
+    founderMfaBusy = true;
+    renderFounderMfaScreen("جارٍ التحقق من الرمز...", "success");
+    const challengeResult = await runRemote(
+      supabaseClient.auth.mfa.challenge({ factorId }),
+      "تعذر بدء التحقق بخطوتين للمؤسس:"
+    );
+    if (!challengeResult.ok) {
+      founderMfaBusy = false;
+      renderFounderMfaScreen("يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.");
+      return;
+    }
+    const challengeId = challengeResult.data?.id;
+    if (!challengeId) {
+      founderMfaBusy = false;
+      renderAuthError(new Error("تعذر إنشاء تحدي التحقق بخطوتين للمؤسس."));
+      return;
+    }
+    const verifyResult = await runRemote(
+      supabaseClient.auth.mfa.verify({
+        factorId,
+        challengeId,
+        code
+      }),
+      "تعذر التحقق من رمز المؤسس:"
+    );
+    founderMfaBusy = false;
+    if (!verifyResult.ok) {
+      renderFounderMfaScreen("الرمز غير صحيح أو انتهت صلاحيته. تحقق من تطبيق Authenticator وحاول مجدداً.");
+      return;
+    }
+
+    founderMfaState = { mode: "challenge", factorId };
+    const sessionResult = await runRemote(supabaseClient.auth.getSession(), "تعذر استعادة جلسة المؤسس:");
+    if (!sessionResult.ok || !sessionResult.data.session) {
+      renderFounderMfaScreen("يتعذر التحقق الآن. تحقق من الوقت واتصال الإنترنت وحاول مجدداً.");
+      return;
+    }
+    founderMfaState = null;
+    await activateSession(sessionResult.data.session);
+  } else if (form.id === "google-email-otp-form") {
     event.preventDefault();
     if (googleEmailOtpBusy) return;
     const code = String(data.get("code") || "").trim();
