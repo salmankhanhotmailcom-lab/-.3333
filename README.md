@@ -8,19 +8,25 @@
 
 1. أنشئ مشروعاً في Supabase.
 2. افتح **SQL Editor** ونفّذ محتويات `supabase/schema.sql`. ينشئ الملف الجداول وسياسات RLS ودوال الطلبات ومخزن صور المنتجات `aura-products`.
-3. من إعدادات **Authentication → URL Configuration**، اضبط Site URL وأضف عناوين التطوير والنشر إلى Redirect URLs، مثل `http://localhost:8000/**` وعنوان موقعك المنشور.
+3. من إعدادات **Authentication → URL Configuration** في Supabase، اضبط **Site URL** على `https://aura-market-j8fs.onrender.com` وأضف إلى **Redirect URLs**:
+
+   ```text
+   https://aura-market-j8fs.onrender.com/**
+   http://localhost:8000/**
+   ```
+
+   وفي **Authentication → Providers** فعّل Email مع تأكيد البريد، وفعّل Phone واربط مزود SMS موثوقاً لإرسال رموز التحقق.
 4. ضع Project URL ومفتاح **publishable** أو **anon** في `supabase-config.js`:
 
    ```js
    window.AURA_SUPABASE_CONFIG = {
      url: "https://YOUR_PROJECT.supabase.co",
      anonKey: "YOUR_PUBLISHABLE_OR_ANON_KEY",
-     founderEmail: "FOUNDER_EMAIL",
      overpassUrl: "https://overpass-api.de/api/interpreter"
    };
    ```
 
-5. شغّل التطبيق عبر خادم محلي، ثم افتح العنوان نفسه الذي أضفته إلى إعدادات Supabase:
+5. التطبيق منشور على Render: `https://aura-market-j8fs.onrender.com`. ويُمكن تشغيل نسخة محلية للاختبار:
 
    ```powershell
    python -m http.server 8000
@@ -32,7 +38,7 @@
 
 ### حساب المؤسس
 
-دخول المؤسس في واجهة التطبيق يحتاج كوداً مكوّناً من ستة أرقام: `145333`. أنشئ حساب المؤسس عبر البريد الإلكتروني وحدّد كلمة المرور نفسها `145333`، ثم ضع بريده في `founderEmail` داخل `supabase-config.js` وامنحه دور `founder` من SQL Editor. لا يجوز استخدام هذا الكود كحماية إدارية قائمة بذاتها في الإنتاج؛ استبدله لاحقاً بمؤسسة موثقة أو خادم تحقق مؤقت.
+دخول المؤسس يجب أن يستخدم مصادقة Supabase مع كلمة مرور قوية وفريدة، مع تفعيل MFA قبل إطلاق التطبيق. لا تضع PIN ثابتاً أو كلمة مرور في ملفات المتصفح؛ أي سر مضمن في JavaScript يمكن استخراجه. أنشئ حساب المؤسس وسجّل بريده في الإعدادات العامة فقط عند الضرورة، ثم امنحه دور `founder` يدوياً بعد التحقق من UUID.
 
 التسجيل العام ينشئ حساب زبون فقط. أنشئ حساب المؤسس من شاشة التسجيل، ثم حدّد معرّف المستخدم الصحيح في Supabase عبر **SQL Editor**:
 

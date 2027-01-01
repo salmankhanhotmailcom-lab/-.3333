@@ -1369,7 +1369,7 @@ function renderAuthScreen() {
   const identityField = authMethod === "phone"
     ? `<div class="field"><label for="auth-phone">${translateText("رقم الهاتف داخل تركيا")}</label><input class="input" id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+90 5xx xxx xx xx" required maxlength="18" ${authOtpSent ? "readonly" : ""} value="${escapeHtml(authPendingPhone)}"></div>`
     : `<div class="field"><label for="auth-email">${translateText("البريد الإلكتروني")}</label><input class="input" id="auth-email" name="email" type="email" autocomplete="email" required></div>`;
-  const founderForm = `<form id="auth-form" class="auth-form"><div class="field"><label for="founder-pin">${translateText("رمز المؤسس المكوّن من ست أرقام")}</label><input class="input" id="founder-pin" name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div><button class="button" type="submit">${translateText("دخول المؤسس")}</button></form>`;
+  const founderForm = `<form id="auth-form" class="auth-form"><div class="field"><label for="auth-email">${translateText("البريد الإلكتروني")}</label><input class="input" id="auth-email" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">${translateText("كلمة المرور")}</label><input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="12"></div><button class="button" type="submit">${translateText("دخول المؤسس")}</button></form>`;
   const phoneOtpField = authMethod === "phone" && authOtpSent
     ? `<div class="field"><label for="auth-otp">${translateText("رمز التأكيد المكوّن من ست أرقام")}</label><input class="input" id="auth-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div>`
     : "";
@@ -2321,21 +2321,24 @@ document.addEventListener("submit", async event => {
   if (form.id === "auth-form") {
     event.preventDefault();
     if (authMode === "founder") {
-      const pin = String(data.get("pin") || "");
-      if (!/^\d{6}$/.test(pin) || pin !== "145333") {
-        setAuthMessage("رمز المؤسس غير صحيح.", "error");
-        return;
-      }
-      if (!supabaseConfig.founderEmail) {
-        setAuthMessage("لم يضبط حساب المؤسس بعد في إعدادات Supabase.", "error");
-        return;
-      }
+      const founderEmail = String(data.get("email") || "").trim();
+      const founderPassword = String(data.get("password") || "");
       const result = await runRemote(
-        supabaseClient.auth.signInWithPassword({ email: supabaseConfig.founderEmail, password: pin }),
+        supabaseClient.auth.signInWithPassword({ email: founderEmail, password: founderPassword }),
         "تعذر تسجيل دخول المؤسس:"
       );
-      if (!result.ok) return setAuthMessage("تعذر تسجيل دخول المؤسس. تحقق من إعداد الحساب.", "error");
-      if (result.data.session) await activateSession(result.data.session);
+      if (!result.ok) return setAuthMessage("تعذر تسجيل الدخول. تحقق من بيانات الحساب.", "error");
+      if (result.data.session) {
+        const profileResult = await runRemote(
+          supabaseClient.from("profiles").select("role").eq("id", result.data.session.user.id).single(),
+          "تعذر التحقق من دور المؤسس:"
+        );
+        if (!profileResult.ok || profileResult.data.role !== "founder") {
+          await supabaseClient.auth.signOut();
+          return setAuthMessage("هذا الحساب غير مفعّل كمؤسس.", "error");
+        }
+        await activateSession(result.data.session);
+      }
       return;
     }
     const email = String(data.get("email") || "").trim();
